@@ -1248,9 +1248,12 @@
         <button onclick="closeDanfseModal()" class="text-zinc-500 hover:text-zinc-900 font-bold">✕</button>
       </div>
       <div id="danfse-content" class="text-xs space-y-3"></div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-zinc-200">
-        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-bold">🖨️ Imprimir</button>
-        <button onclick="closeDanfseModal()" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold">Fechar</button>
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-zinc-200">
+        <button id="danfse-emissor-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">🏛️ Copiar &amp; Abrir Emissor Nacional</button>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-bold">🖨️ Imprimir</button>
+          <button onclick="closeDanfseModal()" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold">Fechar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -3216,6 +3219,7 @@
         const nfBtn = v.nfseNumber
           ? `<button onclick="openSaleDanfse('${v.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold text-[11px]">NFS-e #${escapeHTML(v.nfseNumber)}</button>`
           : `<button onclick="emitPendingNfse('${v.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold text-[11px]">Emitir NFS-e</button>`;
+        const emissorBtn = `<button onclick="copyAndOpenEmissorNacional('${v.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-[11px]" title="Copiar dados e abrir Emissor Nacional (nfse.gov.br)">🏛️ Portal</button>`;
         return `
           <tr class="hover:bg-zinc-800/40 transition">
             <td class="py-3 px-2 text-zinc-400 whitespace-nowrap">${dtStr}</td>
@@ -3229,10 +3233,36 @@
             </td>
             <td class="py-3 px-2 text-zinc-300">${escapeHTML(v.paymentMethod)}</td>
             <td class="py-3 px-2 text-right font-extrabold text-amber-400">${formatBRL(v.netTotal)}</td>
-            <td class="py-3 px-2 text-right whitespace-nowrap">${nfBtn}</td>
+            <td class="py-3 px-2 text-right whitespace-nowrap space-x-1">${nfBtn}${emissorBtn}</td>
           </tr>
         `;
       }).join('');
+    }
+
+    function buildNfseDescriptionText(sale) {
+      const itensTxt = (sale.items || []).map(i => `${i.qty}x ${i.name} (${formatBRL(i.price * i.qty)})`).join(', ');
+      let desc = `Serviços prestados na ${state.brand.name}: ${itensTxt}. Forma de pagamento: ${sale.paymentMethod}.`;
+      if (sale.barberShare > 0) {
+        desc += ` | Lei Salão-Parceiro (13.352/2016): Profissional ${sale.barber}${sale.partnerCnpj ? ' - CNPJ ' + sale.partnerCnpj : ''} | Cota-Parte Profissional: ${formatBRL(sale.barberShare)} | Base Tributável Salão: ${formatBRL(sale.salonShare)}.`;
+      }
+      return desc;
+    }
+
+    function copyQuickField(text, label) {
+      if (copyTextFallback(text)) {
+        showToast(`${label} copiado!`, 'success');
+      } else {
+        showToast(`${label}: ${text}`, 'info');
+      }
+    }
+
+    function copyAndOpenEmissorNacional(saleId) {
+      const sale = state.sales.find(x => x.id === saleId);
+      if (!sale) return;
+      const desc = buildNfseDescriptionText(sale);
+      copyTextFallback(desc);
+      showToast('Discriminação copiada! Abrindo Emissor Nacional (nfse.gov.br)...', 'success');
+      window.open('https://www.nfse.gov.br/EmissorNacional', '_blank', 'noopener');
     }
 
     function openSaleDanfse(saleId) {
@@ -3254,6 +3284,8 @@
     function showDanfseModal(sale) {
       document.getElementById('danfse-title').textContent = `DANFSe Nº ${sale.nfseNumber || 'PROVISÓRIA'}`;
       const itens = (sale.items || []).map(i => `<li>${i.qty}x ${escapeHTML(i.name)} — ${formatBRL(i.price * i.qty)}</li>`).join('');
+      const descText = buildNfseDescriptionText(sale);
+      const valorVirgula = Number(sale.netTotal || 0).toFixed(2).replace('.', ',');
       const partnerHTML = sale.barberShare > 0
         ? `<div class="bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-1 text-[11px] text-sky-900">
              <p class="font-extrabold">Rateio — Lei do Salão-Parceiro (Lei nº 13.352/2016)</p>
@@ -3281,7 +3313,18 @@
           <span class="font-bold text-zinc-800">Valor Líquido (${escapeHTML(sale.paymentMethod)})</span>
           <span class="text-base font-extrabold text-amber-700">${formatBRL(sale.netTotal)}</span>
         </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">⚡ Cópia Rápida para o Emissor Nacional (nfse.gov.br)</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${sale.clientCpf ? `<button type="button" onclick="copyQuickField('${escapeHTML(sale.clientCpf.replace(/\D/g, ''))}', 'CPF do Cliente')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px] hover:bg-emerald-100">📋 CPF (${escapeHTML(sale.clientCpf)})</button>` : ''}
+            <button type="button" onclick="copyQuickField('${valorVirgula}', 'Valor do Serviço')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px] hover:bg-emerald-100">📋 Valor (${valorVirgula})</button>
+            <button type="button" onclick="copyQuickField(buildNfseDescriptionText(state.sales.find(x => x.id === '${sale.id}')), 'Discriminação')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px] hover:bg-emerald-100">📋 Discriminação</button>
+          </div>
+          <p class="text-[10px] text-emerald-700 leading-snug">${escapeHTML(descText)}</p>
+        </div>
       `;
+      const emissorBtn = document.getElementById('danfse-emissor-btn');
+      if (emissorBtn) emissorBtn.onclick = () => copyAndOpenEmissorNacional(sale.id);
       const modal = document.getElementById('modal-danfse');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
