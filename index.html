@@ -2272,6 +2272,336 @@ alter table sales disable row level security;</pre>
       }
     }
 
+    // =========================================================================
+    // 7.1. MODAL DANFSe (NFS-e PADRÃO NACIONAL)
+    // =========================================================================
+    function showDanfseModal(sale) {
+      const cfg = state.fiscalCfg || {};
+      const logoBox = document.getElementById('danfse-logo-box');
+      const logoSrc = state.brandCfg.logoData || state.brandCfg.logoUrl || '';
+      if (logoSrc && logoBox) {
+        logoBox.innerHTML = `<img src="${escapeHTML(logoSrc)}" alt="Logo" class="w-full h-full object-cover" />`;
+        logoBox.classList.remove('hidden');
+      } else if (logoBox) {
+        logoBox.classList.add('hidden');
+      }
+
+      const envBadge = document.getElementById('danfse-env-badge');
+      if (cfg.env === 'producao') {
+        envBadge.textContent = 'PRODUÇÃO';
+        envBadge.className = 'px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px] border border-emerald-300';
+      } else {
+        envBadge.textContent = 'HOMOLOGAÇÃO';
+        envBadge.className = 'px-2 py-0.5 bg-amber-100 text-amber-800 font-bold rounded text-[10px] border border-amber-300';
+      }
+
+      document.getElementById('danfse-numero').textContent = sale.nfseNumber || '000001';
+      document.getElementById('danfse-prestador').textContent = `${cfg.razao || '29.767.211 ROLIMAR GOMES DIAS'} — CNPJ: ${cfg.cnpj || '29.767.211/0001-36'}`;
+      document.getElementById('danfse-fantasia').textContent = `Nome Fantasia: ${cfg.fantasia || 'BARBEARIA DOS TOPS'} • CNAE: 9602-5/01 • Item LC 116: 06.01.01`;
+      document.getElementById('danfse-im').textContent = cfg.im || '40700901';
+      document.getElementById('danfse-datahora').textContent = new Date(sale.createdAt).toLocaleString('pt-BR');
+      document.getElementById('danfse-tomador').textContent = sale.clientName || 'Consumidor não identificado';
+      document.getElementById('danfse-cpf').textContent = sale.cpf ? `CPF: ${sale.cpf}` : 'CPF não informado';
+
+      document.getElementById('danfse-itens').innerHTML = (sale.items || []).map(i => `
+        <tr>
+          <td class="py-1 font-medium text-zinc-900">${escapeHTML(i.name)}</td>
+          <td class="py-1 text-center">${i.qty}</td>
+          <td class="py-1 text-right font-semibold">${formatBRL(Number(i.price) * Number(i.qty))}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('danfse-bruto').textContent = formatBRL(sale.subtotal);
+      document.getElementById('danfse-desconto-motivo').textContent = `${sale.discountReason || 'Desconto Incondicional'}:`;
+      document.getElementById('danfse-desconto').textContent = `- ${formatBRL(sale.discount || 0)}`;
+      document.getElementById('danfse-total').textContent = formatBRL(sale.total);
+      document.getElementById('danfse-barbeiro').textContent = sale.barber || '—';
+      document.getElementById('danfse-pagamento').textContent = sale.paymentMethod || '—';
+
+      const modal = document.getElementById('modal-danfse');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDanfseModal() {
+      const modal = document.getElementById('modal-danfse');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 8. ABA 2: AGENDAMENTOS & GRADE INTELIGENTE (30 EM 30 MIN)
+    // =========================================================================
+    function togglePrepMargin(checked) {
+      state.prepMargin = !!checked;
+      saveAll(true);
+      renderAgenda();
+      showToast(state.prepMargin ? 'Margem de +10 min de limpeza ativada.' : 'Margem de limpeza desativada.', 'info');
+    }
+
+    function setAgendaBarber(name) {
+      state.agendaBarber = name;
+      renderAgenda();
+    }
+
+    function setAgendaDate(iso) {
+      state.agendaDate = iso;
+      renderAgenda();
+    }
+
+    function renderAgenda() {
+      const prepChk = document.getElementById('toggle-prep-margin');
+      if (prepChk) prepChk.checked = !!state.prepMargin;
+
+      if (!state.barbers.some(b => b.name === state.agendaBarber)) {
+        state.agendaBarber = state.barbers[0].name;
+      }
+
+      // Barra de barbeiros
+      const barbersBar = document.getElementById('agenda-barbers-bar');
+      barbersBar.innerHTML = state.barbers.map(b => {
+        const active = b.name === state.agendaBarber;
+        return `
+          <button onclick="setAgendaBarber('${escapeHTML(b.name)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-amber-500 text-zinc-950 shadow' : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'}">
+            ✂ ${escapeHTML(b.name)}
+          </button>
+        `;
+      }).join('');
+
+      // Barra de dias (próximos 5 dias)
+      const days = [0, 1, 2, 3, 4].map(i => getDateOffsetISO(i));
+      const daysBar = document.getElementById('agenda-days-bar');
+      daysBar.innerHTML = days.map((iso, idx) => {
+        const active = iso === state.agendaDate;
+        const [, m, d] = iso.split('-');
+        return `
+          <button onclick="setAgendaDate('${iso}')" class="px-3 py-2 rounded-xl border text-center transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400 font-bold shadow' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">
+            <span class="block text-xs capitalize">${formatShortDayLabel(iso, idx)}</span>
+            <span class="block text-[11px] opacity-80">${d}/${m}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Cabeçalho da grade
+      const currentBarberObj = state.barbers.find(b => b.name === state.agendaBarber) || {};
+      document.getElementById('agenda-grid-title').textContent = `Grade de ${state.agendaBarber} — ${formatDateBR(state.agendaDate)}`;
+      document.getElementById('agenda-barber-schedule').textContent = currentBarberObj.schedule || 'Seg a Sáb • 09h às 20h (blocos de 30 min)';
+
+      // Blocos da grade
+      const slots = getTimeSlotsForBarber(state.agendaBarber);
+      const occupiedMap = buildOccupiedMap(state.agendaDate, state.agendaBarber);
+      const gridEl = document.getElementById('agenda-slots-grid');
+
+      gridEl.innerHTML = slots.map(t => {
+        const info = occupiedMap[t];
+        if (!info) {
+          return `
+            <button onclick="openQuickBookModal('${state.agendaDate}', '${t}', '${escapeHTML(state.agendaBarber)}')" class="text-left p-3 rounded-xl border bg-emerald-950/30 border-emerald-500/30 hover:bg-emerald-900/40 transition group">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-emerald-300">${t}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">Livre</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 group-hover:text-emerald-300 mt-1.5">+ Agendar</p>
+            </button>
+          `;
+        }
+
+        const cli = state.clients.find(c => c.id === info.apt.clientId);
+        const cliName = cli ? cli.name : 'Cliente';
+        const srvNames = (info.apt.serviceIds || []).map(id => {
+          const s = state.services.find(x => x.id === id);
+          return s ? s.name : '';
+        }).filter(Boolean).join(' + ');
+
+        if (info.isStart) {
+          return `
+            <div class="p-3 rounded-xl border bg-amber-500/15 border-amber-500/40 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-extrabold text-amber-400">${info.apt.time}–${info.endTime}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300">${info.totalBlocks} blc</span>
+              </div>
+              <p class="text-xs font-bold text-zinc-100 truncate">${escapeHTML(cliName)}</p>
+              <p class="text-[11px] text-zinc-400 truncate">${escapeHTML(srvNames)} (${info.totalMinutes}m)</p>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="p-3 rounded-xl border border-dashed border-amber-500/30 bg-zinc-950/60 space-y-1 opacity-85">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-zinc-400">${t}</span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">↳ Continuação</span>
+            </div>
+            <p class="text-xs font-semibold text-zinc-300 truncate">${escapeHTML(cliName)}</p>
+            <p class="text-[11px] text-zinc-500">Bloco ${info.blockIndex}/${info.totalBlocks} • até ${info.endTime}</p>
+          </div>
+        `;
+      }).join('');
+
+      // Lista detalhada dos agendamentos do dia selecionado (todos os barbeiros)
+      const dayApts = state.appointments
+        .filter(a => a.date === state.agendaDate && a.status !== 'Cancelado')
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      document.getElementById('agenda-list-title').textContent = `Todos os Agendamentos em ${formatDateBR(state.agendaDate)} (${dayApts.length})`;
+      const listEl = document.getElementById('agenda-list');
+
+      if (!dayApts.length) {
+        listEl.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-zinc-500 bg-zinc-900/60 border border-dashed border-zinc-800 rounded-2xl">Nenhum agendamento para ${formatDateBR(state.agendaDate)}.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = dayApts.map(a => {
+        const cli = state.clients.find(c => c.id === a.clientId);
+        const cliName = cli ? cli.name : 'Cliente';
+        const elig = cli && isBirthdayEligible(cli);
+        const mins = getAppointmentDurationMinutes(a.serviceIds);
+        const blocks = getBlocksNeeded(mins);
+        const endT = calcEndTime(a.time, blocks);
+        const srvLabels = (a.serviceIds || []).map(id => {
+          const s = state.services.find(x => x.id === id);
+          return s ? `${s.name} (${s.duration || 30}m)` : '';
+        }).filter(Boolean).join(' + ');
+        const isDone = a.status === 'Concluído';
+
+        return `
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3 shadow-md">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-extrabold text-xs whitespace-nowrap">${a.time}–${endT}</span>
+                <div>
+                  <p class="font-bold text-sm text-zinc-100">${escapeHTML(cliName)}</p>
+                  <p class="text-[11px] text-zinc-400">✂ ${escapeHTML(a.barber)} • ⏱ ${mins} min (reserva ${formatDuration(blocks * 30)}) • ${escapeHTML(a.origin || 'Manual')}</p>
+                </div>
+              </div>
+              <div class="flex flex-col items-end gap-1">
+                ${elig ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">🎁 ${escapeHTML(state.campaign.rewardType)}</span>` : ''}
+                ${isDone ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300">✓ Concluído</span>` : ''}
+              </div>
+            </div>
+
+            <div class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-300">
+              ${escapeHTML(srvLabels || 'Serviço padrão')}
+            </div>
+
+            <div class="flex items-center gap-2">
+              ${!isDone
+                ? `<button onclick="sendAppointmentToPDV('${a.id}')" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">Enviar para o Caixa →</button>`
+                : `<span class="flex-1 text-center py-2 text-xs font-semibold text-emerald-400">✓ Já enviado/faturado no caixa</span>`}
+              <button onclick="cancelAppointment('${a.id}')" class="py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold text-xs transition">Cancelar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function sendAppointmentToPDV(aptId) {
+      const apt = state.appointments.find(a => a.id === aptId);
+      if (!apt) return;
+
+      clearCart();
+      state.linkedAppointmentId = apt.id;
+      (apt.serviceIds || []).forEach(id => addToCart(id));
+
+      const selBarber = document.getElementById('select-barbeiro');
+      if (selBarber && state.barbers.some(b => b.name === apt.barber)) {
+        selBarber.value = apt.barber;
+      }
+
+      if (apt.clientId) {
+        document.getElementById('pdv-client-select').value = apt.clientId;
+        onSelectPdvClient(apt.clientId);
+      }
+
+      switchTab('pdv');
+      showToast('Agendamento carregado na comanda do Caixa!', 'success');
+    }
+
+    function cancelAppointment(aptId) {
+      openConfirmModal('Cancelar agendamento', 'Deseja cancelar este agendamento e liberar os horários na grade?', async () => {
+        state.appointments = state.appointments.filter(a => a.id !== aptId);
+        if (state.cloudConnected && sbClient) {
+          try { await sbClient.from('appointments').delete().eq('id', aptId); } catch (e) {}
+        }
+        saveAll();
+        renderAgenda();
+        updateBadges();
+        showToast('Agendamento cancelado e horário liberado.', 'info');
+      });
+    }
+
+    function openQuickBookModal(dateISO, preselectedTime = '', barberName = '') {
+      const days = [0, 1, 2, 3, 4].map(i => getDateOffsetISO(i));
+      const selDate = document.getElementById('qb-date');
+      selDate.innerHTML = days.map((iso, idx) => `<option value="${iso}">${formatShortDayLabel(iso, idx)} — ${formatDateBR(iso)}</option>`).join('');
+      selDate.value = days.includes(dateISO) ? dateISO : days[0];
+
+      populateBarberSelects();
+      const selBarber = document.getElementById('qb-barber');
+      if (barberName && state.barbers.some(b => b.name === barberName)) {
+        selBarber.value = barberName;
+      } else {
+        selBarber.value = state.agendaBarber || state.barbers[0].name;
+      }
+
+      const selCli = document.getElementById('qb-client');
+      selCli.innerHTML = state.clients.map(c => `<option value="${c.id}">${escapeHTML(c.name)} (${escapeHTML(c.phone || 'sem tel')})</option>`).join('');
+
+      const onlyServices = state.services.filter(s => s.category === 'Serviço');
+      document.getElementById('qb-services').innerHTML = onlyServices.map((s, idx) => `
+        <label class="flex items-center gap-2 p-2 rounded-lg bg-zinc-900 border border-zinc-800 cursor-pointer text-xs text-zinc-200 hover:border-amber-500/40">
+          <input type="checkbox" name="qb-srv" value="${s.id}" ${idx === 0 ? 'checked' : ''} onchange="updateQuickBookPreview()" class="rounded bg-zinc-950 border-zinc-700 text-amber-500 focus:ring-amber-500" />
+          <span class="truncate flex-1">${escapeHTML(s.name)} <span class="text-zinc-400">(${s.duration || 30}m)</span></span>
+        </label>
+      `).join('');
+
+      document.getElementById('modal-quick-book').dataset.preTime = preselectedTime || '';
+      updateQuickBookPreview();
+
+      const modal = document.getElementById('modal-quick-book');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function updateQuickBookPreview() {
+      const date = document.getElementById('qb-date').value;
+      const barber = document.getElementById('qb-barber').value;
+      const serviceIds = Array.from(document.querySelectorAll('input[name="qb-srv"]:checked')).map(el => el.value);
+      const summaryEl = document.getElementById('qb-duration-summary');
+      const timeSel = document.getElementById('qb-time');
+      const submitBtn = document.getElementById('qb-submit-btn');
+
+      document.getElementById('qb-subtitle').textContent = `${barber} • ${formatDateBR(date)}`;
+
+      if (!serviceIds.length) {
+        summaryEl.innerHTML = `<p class="font-bold">⏱️ Marque pelo menos 1 serviço para calcular os blocos.</p>`;
+        timeSel.innerHTML = `<option value="">Selecione um serviço</option>`;
+        submitBtn.disabled = true;
+        return;
+      }
+
+      const mins = getAppointmentDurationMinutes(serviceIds);
+      const blocks = getBlocksNeeded(mins);
+      const avail = getAvailableStartSlots(date, barber, blocks);
+
+      summaryEl.innerHTML = `
+        <p class="font-bold">⏱️ Tempo total: ${mins} min → Reserva ${blocks} bloco(s) (${formatDuration(blocks * 30)})</p>
+        <p class="text-[11px] opacity-85">${avail.length} horário(s) disponível(is) sem conflito</p>
+      `;
+
+      if (!avail.length) {
+        timeSel.innerHTML = `<option value="">Sem horários consecutivos livres</option>`;
+        submitBtn.disabled = true;
+        return;
+      }
+
+      submitBtn.disabled = false;
+      const prev = timeSel.value || document.getElementById('modal-quick-book').dataset.preTime || '';
+      timeSel.innerHTML = avail.map(t => `<option value="${t}">${t} até ${calcEndTime(t, blocks)}</option>`).join('');
+      if (avail.includes(prev)) timeSel.value = prev;
+      document.getElementById('modal-quick-book').dataset.preTime = '';
+    }
+
     function closeQuickBookModal() {
       const modal = document.getElementById('modal-quick-book');
       modal.classList.add('hidden');
@@ -2286,70 +2616,76 @@ alter table sales disable row level security;</pre>
       const time = document.getElementById('qb-time').value;
       const serviceIds = Array.from(document.querySelectorAll('input[name="qb-srv"]:checked')).map(el => el.value);
 
-      if (!time || !serviceIds.length) {
-        showToast('Selecione serviço e horário válido.', 'error');
+      if (!date || !barber || !clientId || !time || !serviceIds.length) {
+        showToast('Preencha todos os campos do agendamento.', 'error');
         return;
       }
 
-      state.appointments.push({
+      const apt = {
         id: 'apt-' + Date.now(),
-        date, time, barber, clientId, serviceIds,
+        date,
+        time,
+        barber,
+        clientId,
+        serviceIds,
         origin: 'Manual',
         status: 'Confirmado'
-      });
+      };
 
+      state.appointments.push(apt);
       state.agendaDate = date;
       state.agendaBarber = barber;
       saveAll();
       closeQuickBookModal();
       renderAgenda();
       updateBadges();
-      showToast('Agendamento confirmado na grade!', 'success');
+      showToast(`Agendamento confirmado para ${time} com ${barber}!`, 'success');
     }
 
     // =========================================================================
-    // 9. ABA 3: CLIENTES & ANIVERSARIANTES
+    // 9. ABA 3: CLIENTES & CAMPANHA DE ANIVERSÁRIO
     // =========================================================================
     function renderClients() {
-      document.getElementById('camp-lead-days').value = String(state.campaign.leadDays);
-      document.getElementById('camp-reward-type').value = state.campaign.rewardType;
-      document.getElementById('camp-template').value = state.campaign.template;
+      document.getElementById('camp-lead-days').value = String(state.campaign.leadDays ?? 30);
+      document.getElementById('camp-reward-type').value = state.campaign.rewardType || '50% de Desconto';
+      document.getElementById('camp-template').value = state.campaign.template || DEFAULT_CAMPAIGN.template;
 
       const eligibleCount = state.clients.filter(isBirthdayEligible).length;
-      document.getElementById('campaign-eligible-badge').textContent = `${eligibleCount} elegível(is) na janela de ${state.campaign.leadDays} dias`;
+      document.getElementById('campaign-eligible-badge').textContent = `${eligibleCount} elegível(is) agora`;
 
       const q = (document.getElementById('client-search').value || '').toLowerCase().trim();
-      const list = state.clients.filter(c =>
-        !q || c.name.toLowerCase().includes(q) || (c.phone || '').includes(q) || (c.cpf || '').includes(q)
-      );
+      const filtered = state.clients.filter(c => {
+        if (!q) return true;
+        return (c.name || '').toLowerCase().includes(q) ||
+          (c.phone || '').toLowerCase().includes(q) ||
+          (c.cpf || '').toLowerCase().includes(q);
+      });
 
       const tbody = document.getElementById('clients-table-body');
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-zinc-500">Nenhum cliente encontrado.</td></tr>`;
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-zinc-500">Nenhum cliente encontrado.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = list.map(c => {
-        const diff = getDaysUntilBirthday(c.birthDate);
+      tbody.innerHTML = filtered.map(c => {
+        const days = getDaysUntilBirthday(c.birthDate);
         const elig = isBirthdayEligible(c);
-        const bBadge = diff === 0
-          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">🎂 Hoje!</span>`
-          : (elig ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">🎁 Em ${diff} dia(s)</span>` : '');
-
+        const bdayLabel = days === 0 ? '🎉 É HOJE!' : (elig ? `🎁 Em ${days} dia(s)` : '');
         return `
           <tr class="hover:bg-zinc-800/40 transition">
             <td class="py-3 px-2">
-              <p class="font-bold text-zinc-100">${escapeHTML(c.name)} ${bBadge}</p>
+              <p class="font-bold text-zinc-100">${escapeHTML(c.name)}</p>
+              ${bdayLabel ? `<span class="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${bdayLabel}</span>` : ''}
             </td>
             <td class="py-3 px-2 text-zinc-300">
               <p>${escapeHTML(c.phone || '—')}</p>
               <p class="text-[11px] text-zinc-500">${c.cpf ? 'CPF: ' + escapeHTML(c.cpf) : 'Sem CPF'}</p>
             </td>
             <td class="py-3 px-2 text-zinc-300">${formatDateBR(c.birthDate)}</td>
-            <td class="py-3 px-2 text-right space-x-1 whitespace-nowrap">
-              ${elig ? `<button onclick="sendBirthdayWppSingle('${c.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-semibold">🎁 WhatsApp</button>` : ''}
-              <button onclick="editClient('${c.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200">Editar</button>
-              <button onclick="deleteClient('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">Excluir</button>
+            <td class="py-3 px-2 text-right whitespace-nowrap space-x-1">
+              ${elig ? `<button onclick="sendBirthdayWppToClient('${c.id}')" class="px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">🎁 WhatsApp</button>` : ''}
+              <button onclick="editClient('${c.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold">Editar</button>
+              <button onclick="deleteClient('${c.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Excluir</button>
             </td>
           </tr>
         `;
@@ -2364,7 +2700,7 @@ alter table sales disable row level security;</pre>
         template: document.getElementById('camp-template').value.trim() || DEFAULT_CAMPAIGN.template
       };
       saveAll(true);
-      await saveAppSettingCloud('campaign', state.campaign);
+      await saveAppSettingCloud('campaign_cfg', state.campaign);
       renderClients();
       populatePdvClientsSelect();
       updateBadges();
@@ -2374,35 +2710,45 @@ alter table sales disable row level security;</pre>
     function handleClientSubmit(e) {
       e.preventDefault();
       const editId = document.getElementById('client-edit-id').value;
-      const obj = {
-        id: editId || 'cli-' + Date.now(),
-        name: document.getElementById('client-name').value.trim(),
-        phone: document.getElementById('client-phone').value.trim(),
-        birthDate: document.getElementById('client-birth').value,
-        cpf: document.getElementById('client-cpf').value.trim()
-      };
-      if (editId) {
-        const idx = state.clients.findIndex(c => c.id === editId);
-        if (idx !== -1) state.clients[idx] = obj;
-      } else {
-        state.clients.unshift(obj);
+      const name = document.getElementById('client-name').value.trim();
+      const phone = document.getElementById('client-phone').value.trim();
+      const birthDate = document.getElementById('client-birth').value;
+      const cpf = document.getElementById('client-cpf').value.trim();
+
+      if (!name || !phone || !birthDate) {
+        showToast('Preencha Nome, WhatsApp e Data de Nascimento.', 'error');
+        return;
       }
+
+      if (editId) {
+        const cli = state.clients.find(c => c.id === editId);
+        if (cli) {
+          cli.name = name;
+          cli.phone = phone;
+          cli.birthDate = birthDate;
+          cli.cpf = cpf;
+        }
+        showToast('Cliente atualizado!', 'success');
+      } else {
+        state.clients.unshift({ id: 'cli-' + Date.now(), name, phone, birthDate, cpf });
+        showToast('Cliente cadastrado!', 'success');
+      }
+
       saveAll();
       resetClientForm();
       renderClients();
       populatePdvClientsSelect();
       updateBadges();
-      showToast(editId ? 'Cliente atualizado!' : 'Cliente cadastrado!', 'success');
     }
 
     function editClient(id) {
-      const c = state.clients.find(x => x.id === id);
-      if (!c) return;
-      document.getElementById('client-edit-id').value = c.id;
-      document.getElementById('client-name').value = c.name;
-      document.getElementById('client-phone').value = c.phone || '';
-      document.getElementById('client-birth').value = c.birthDate || '';
-      document.getElementById('client-cpf').value = c.cpf || '';
+      const cli = state.clients.find(c => c.id === id);
+      if (!cli) return;
+      document.getElementById('client-edit-id').value = cli.id;
+      document.getElementById('client-name').value = cli.name || '';
+      document.getElementById('client-phone').value = cli.phone || '';
+      document.getElementById('client-birth').value = cli.birthDate || '';
+      document.getElementById('client-cpf').value = cli.cpf || '';
       document.getElementById('client-form-title').textContent = 'Editar Cliente';
       document.getElementById('client-submit-btn').textContent = 'Salvar Alterações';
       document.getElementById('client-cancel-btn').classList.remove('hidden');
@@ -2417,10 +2763,8 @@ alter table sales disable row level security;</pre>
     }
 
     function deleteClient(id) {
-      const c = state.clients.find(x => x.id === id);
-      if (!c) return;
-      openConfirmModal('Excluir cliente', `Remover "${c.name}" do cadastro?`, async () => {
-        state.clients = state.clients.filter(x => x.id !== id);
+      openConfirmModal('Excluir cliente', 'Deseja remover este cliente da base?', async () => {
+        state.clients = state.clients.filter(c => c.id !== id);
         if (state.cloudConnected && sbClient) {
           try { await sbClient.from('clients').delete().eq('id', id); } catch (e) {}
         }
@@ -2428,115 +2772,117 @@ alter table sales disable row level security;</pre>
         renderClients();
         populatePdvClientsSelect();
         updateBadges();
-        showToast('Cliente removido.', 'info');
+        showToast('Cliente excluído.', 'info');
       });
     }
 
-    // =========================================================================
-    // 10. ABA 4: SIMULADOR WHATSAPP IA
-    // =========================================================================
-    function addWppMsg(sender, text, buttons = []) {
-      const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      state.wppMessages.push({ sender, text, buttons, time });
-      renderWppMessages();
+    function sendBirthdayWppToClient(clientId) {
+      const cli = state.clients.find(c => c.id === clientId);
+      if (!cli) return;
+      const msg = (state.campaign.template || DEFAULT_CAMPAIGN.template)
+        .replace(/\{nome\}/gi, cli.name)
+        .replace(/\{premio\}/gi, state.campaign.rewardType);
+      const digits = (cli.phone || '').replace(/\D/g, '');
+      const fullPhone = digits.startsWith('55') ? digits : '55' + digits;
+      window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     }
 
-    function renderWppMessages() {
-      const box = document.getElementById('wpp-messages');
-      if (!box) return;
-      if (!state.wppMessages.length) {
-        addWppMsg('bot', `Olá! 👋 Sou o assistente virtual da **${state.brandCfg.name}**. Como posso ajudar hoje?`, [
-          { label: '📅 Quero agendar um horário', action: 'startWppBookingFlow()' }
-        ]);
-        return;
-      }
-
-      box.innerHTML = state.wppMessages.map(m => {
-        const isBot = m.sender === 'bot';
-        const htmlText = escapeHTML(m.text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
-        const btns = (m.buttons && m.buttons.length)
-          ? `<div class="flex flex-wrap gap-1.5 mt-2.5">${m.buttons.map(b => `<button onclick="${b.action}" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 text-xs font-semibold transition">${escapeHTML(b.label)}</button>`).join('')}</div>`
-          : '';
-        return `
-          <div class="flex ${isBot ? 'justify-start' : 'justify-end'}">
-            <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs shadow ${isBot ? 'wpp-bot-bubble bg-[#202c33] text-zinc-100 rounded-tl-none' : 'wpp-client-bubble bg-[#005c4b] text-white rounded-tr-none'}">
-              <div class="leading-relaxed">${htmlText}</div>
-              ${btns}
-              <p class="text-[10px] opacity-60 text-right mt-1">${m.time}</p>
-            </div>
-          </div>
-        `;
-      }).join('');
-      box.scrollTop = box.scrollHeight;
+    // =========================================================================
+    // 10. ABA 4: WHATSAPP IA (SIMULADOR INTEGRADO À GRADE)
+    // =========================================================================
+    function addWppMsg(sender, text, buttons = []) {
+      const now = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      state.wppMessages.push({ sender, text, buttons, time: now });
+      renderWppMessages();
     }
 
     function resetWppChat() {
       state.wppMessages = [];
       state.wppFlow = null;
-      renderWppMessages();
+      const name = state.brandCfg.name || "Barbearia dos Top's";
+      addWppMsg('bot', `Olá! 👋 Bem-vindo à *${name}*. Posso consultar horários livres em tempo real e agendar seu corte!`, [
+        { label: '📅 Quero agendar um horário', action: 'start' }
+      ]);
     }
 
     function startWppBookingFlow() {
-      state.wppFlow = { step: 'service', serviceIds: [], barber: '', date: '', time: '', name: '', birthDate: '', cpf: '' };
+      switchTab('whatsapp');
       addWppMsg('client', 'Quero agendar um horário');
-      const onlyServices = state.services.filter(s => s.category === 'Serviço');
-      addWppMsg('bot', 'Show! Qual serviço você deseja fazer? (Clique abaixo ou digite)', onlyServices.map(s => ({
-        label: `${s.name} (${s.duration}m • ${formatBRL(s.price)})`,
-        action: `wppPickService('${s.id}')`
-      })));
+      state.wppFlow = { step: 'service', serviceId: '', barber: '', date: getDateOffsetISO(0), time: '' };
+      const btns = state.services.filter(s => s.category === 'Serviço').slice(0, 6).map(s => ({
+        label: `${s.name} (${formatBRL(s.price)})`,
+        action: `service:${s.id}`
+      }));
+      addWppMsg('bot', 'Show! Qual serviço você deseja agendar?', btns);
     }
 
-    function wppPickService(srvId) {
-      if (!state.wppFlow) state.wppFlow = { step: 'service', serviceIds: [] };
-      const srv = state.services.find(s => s.id === srvId);
-      if (!srv) return;
-      state.wppFlow.serviceIds = [srv.id];
-      state.wppFlow.step = 'barber';
-      addWppMsg('client', srv.name);
-      const mins = getAppointmentDurationMinutes(state.wppFlow.serviceIds);
-      const blocks = getBlocksNeeded(mins);
-      addWppMsg('bot', `Perfeito! **${srv.name}** leva **${mins} min** (reservamos **${formatDuration(blocks * 30)}**).\nCom qual barbeiro você prefere ser atendido?`, state.barbers.map(b => ({
-        label: `✂ ${b.name}`,
-        action: `wppPickBarber('${escapeHTML(b.name)}')`
-      })));
-    }
-
-    function wppPickBarber(barberName) {
-      if (!state.wppFlow) return;
-      state.wppFlow.barber = barberName;
-      state.wppFlow.step = 'date';
-      addWppMsg('client', barberName);
-      const days = [0, 1, 2, 3].map(i => getDateOffsetISO(i));
-      addWppMsg('bot', `Ótima escolha! Qual dia fica melhor para você com **${barberName}**?`, days.map((iso, idx) => ({
-        label: `${formatShortDayLabel(iso, idx)} (${formatDateBR(iso).slice(0, 5)})`,
-        action: `wppPickDate('${iso}')`
-      })));
-    }
-
-    function wppPickDate(iso) {
-      if (!state.wppFlow) return;
-      state.wppFlow.date = iso;
-      state.wppFlow.step = 'time';
-      addWppMsg('client', formatDateBR(iso));
-      const mins = getAppointmentDurationMinutes(state.wppFlow.serviceIds);
-      const blocks = getBlocksNeeded(mins);
-      const slots = getAvailableStartSlots(iso, state.wppFlow.barber, blocks).slice(0, 8);
-      if (!slots.length) {
-        addWppMsg('bot', `Poxa, **${state.wppFlow.barber}** não tem blocos consecutivos livres em ${formatDateBR(iso)}. Tente outro dia ou barbeiro!`);
+    function dispatchAllEligibleBirthdays() {
+      const elig = state.clients.filter(isBirthdayEligible);
+      if (!elig.length) {
+        showToast('Nenhum cliente na janela de aniversário no momento.', 'info');
         return;
       }
-      addWppMsg('bot', `Horários livres de **${state.wppFlow.barber}** em ${formatDateBR(iso)}:`, slots.map(t => ({
-        label: `${t} (${t}–${calcEndTime(t, blocks)})`,
-        action: `wppPickTime('${t}')`
-      })));
+      elig.forEach(c => {
+        const msg = (state.campaign.template || DEFAULT_CAMPAIGN.template)
+          .replace(/\{nome\}/gi, c.name)
+          .replace(/\{premio\}/gi, state.campaign.rewardType);
+        addWppMsg('bot', `🎁 [Disparo p/ ${c.name}]: ${msg}`);
+      });
+      showToast(`Simulação de disparo concluída para ${elig.length} cliente(s)!`, 'success');
     }
 
-    function wppPickTime(t) {
-      if (!state.wppFlow) return;
-      state.wppFlow.time = t;
-      state.wppFlow.step = 'name';
-      addWppMsg('client', t);
-      addWppMsg('bot', 'Horário pré-reservado! Agora me informe seu **Nome Completo** para eu finalizar o agendamento:');
+    function handleWppButtonClick(action) {
+      if (action === 'start') {
+        startWppBookingFlow();
+        return;
+      }
+      const [type, val] = action.split(':');
+      if (type === 'service') {
+        const srv = state.services.find(s => s.id === val);
+        if (!srv) return;
+        state.wppFlow = state.wppFlow || { date: getDateOffsetISO(0) };
+        state.wppFlow.serviceId = srv.id;
+        state.wppFlow.step = 'barber';
+        addWppMsg('client', srv.name);
+        const btns = state.barbers.map(b => ({ label: `✂ ${b.name}`, action: `barber:${b.name}` }));
+        addWppMsg('bot', `Perfeito! Com qual barbeiro você prefere fazer *${srv.name}*?`, btns);
+      } else if (type === 'barber') {
+        state.wppFlow.barber = val;
+        state.wppFlow.step = 'time';
+        addWppMsg('client', val);
+        const mins = getAppointmentDurationMinutes([state.wppFlow.serviceId]);
+        const blocks = getBlocksNeeded(mins);
+        const avail = getAvailableStartSlots(state.wppFlow.date, val, blocks).slice(0, 8);
+        if (!avail.length) {
+          addWppMsg('bot', `Poxa, *${val}* está sem horários livres hoje. Quer tentar outro barbeiro?`,
+            state.barbers.map(b => ({ label: `✂ ${b.name}`, action: `barber:${b.name}` })));
+          return;
+        }
+        addWppMsg('bot', `Horários livres hoje com *${val}* (${formatDuration(blocks * 30)}):`,
+          avail.map(t => ({ label: `🕒 ${t}`, action: `time:${t}` })));
+      } else if (type === 'time') {
+        state.wppFlow.time = val;
+        addWppMsg('client', `Pode ser às ${val}`);
+        const cli = state.clients[0] || { id: 'cli-' + Date.now(), name: 'Cliente WhatsApp', phone: '(92) 99999-0000', birthDate: '1995-01-01', cpf: '' };
+        if (!state.clients.length) state.clients.push(cli);
+
+        const apt = {
+          id: 'apt-' + Date.now(),
+          date: state.wppFlow.date,
+          time: val,
+          barber: state.wppFlow.barber,
+          clientId: cli.id,
+          serviceIds: [state.wppFlow.serviceId],
+          origin: 'WhatsApp IA',
+          status: 'Confirmado'
+        };
+        state.appointments.push(apt);
+        saveAll();
+        updateBadges();
+        addWppMsg('bot', `✅ Agendamento confirmado para *${cli.name}* hoje às *${val}* com *${apt.barber}*! O horário já foi bloqueado na grade.`);
+        state.wppFlow = null;
+        showToast('Agendamento criado pelo simulador WhatsApp IA!', 'success');
+      }
     }
 
     function handleWppSend(e) {
@@ -2546,111 +2892,63 @@ alter table sales disable row level security;</pre>
       if (!txt) return;
       inp.value = '';
       addWppMsg('client', txt);
-
-      if (!state.wppFlow) {
-        if (/agend|marc|cort|barb|hor[aá]r/i.test(txt)) {
-          startWppBookingFlow();
-        } else {
-          addWppMsg('bot', 'Para agendar seu horário agora mesmo, clique no botão abaixo:', [
-            { label: '📅 Quero agendar um horário', action: 'startWppBookingFlow()' }
-          ]);
-        }
-        return;
-      }
-
-      if (state.wppFlow.step === 'name') {
-        state.wppFlow.name = txt;
-        state.wppFlow.step = 'birth';
-        addWppMsg('bot', `Prazer, **${txt}**! Qual sua **data de nascimento** (ex: 15/05/1995)? Guardamos para te enviar um presente de aniversário 🎁.`);
-      } else if (state.wppFlow.step === 'birth') {
-        let iso = '1995-01-01';
-        const m = txt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-        if (m) iso = `${m[3]}-${m[2]}-${m[1]}`;
-        state.wppFlow.birthDate = iso;
-        state.wppFlow.step = 'cpf';
-        addWppMsg('bot', 'Deseja informar seu **CPF** para a Nota Fiscal? (Digite os números ou responda "não")');
-      } else if (state.wppFlow.step === 'cpf') {
-        const digits = txt.replace(/\D/g, '');
-        const cpf = digits.length === 11 ? digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '';
-        let client = state.clients.find(c => c.name.toLowerCase() === state.wppFlow.name.toLowerCase());
-        if (!client) {
-          client = {
-            id: 'cli-' + Date.now(),
-            name: state.wppFlow.name,
-            phone: '(92) 99000-' + String(Math.floor(1000 + Math.random() * 8999)),
-            cpf,
-            birthDate: state.wppFlow.birthDate
-          };
-          state.clients.unshift(client);
-        } else if (cpf) {
-          client.cpf = cpf;
-        }
-
-        const mins = getAppointmentDurationMinutes(state.wppFlow.serviceIds);
-        const blocks = getBlocksNeeded(mins);
-        state.appointments.push({
-          id: 'apt-' + Date.now(),
-          date: state.wppFlow.date,
-          time: state.wppFlow.time,
-          barber: state.wppFlow.barber,
-          clientId: client.id,
-          serviceIds: state.wppFlow.serviceIds,
-          origin: 'WhatsApp',
-          status: 'Confirmado'
-        });
-
-        saveAll();
-        populatePdvClientsSelect();
-        updateBadges();
-
-        addWppMsg('bot', `✅ **Agendamento Confirmado!**\n👤 Cliente: ${client.name}\n✂ Barbeiro: ${state.wppFlow.barber}\n📅 Data: ${formatDateBR(state.wppFlow.date)} das ${state.wppFlow.time} às ${calcEndTime(state.wppFlow.time, blocks)}\n\nTe esperamos na **${state.brandCfg.name}**!`);
-        state.wppFlow = null;
-        showToast('Agendamento via WhatsApp salvo na grade!', 'success');
+      if (/agend|hor[aá]rio|cortar|corte|barba/i.test(txt)) {
+        const btns = state.services.filter(s => s.category === 'Serviço').slice(0, 6).map(s => ({
+          label: `${s.name} (${formatBRL(s.price)})`,
+          action: `service:${s.id}`
+        }));
+        state.wppFlow = { step: 'service', date: getDateOffsetISO(0) };
+        addWppMsg('bot', 'Claro! Escolha abaixo o serviço que deseja agendar:', btns);
+      } else {
+        addWppMsg('bot', 'Posso agendar seu horário agora mesmo! Clique no botão abaixo:', [
+          { label: '📅 Ver horários livres', action: 'start' }
+        ]);
       }
     }
 
-    function sendBirthdayWppSingle(clientId) {
-      const cli = state.clients.find(c => c.id === clientId);
-      if (!cli) return;
-      const msg = state.campaign.template
-        .replace(/\{nome\}/gi, cli.name)
-        .replace(/\{premio\}/gi, state.campaign.rewardType);
-      switchTab('whatsapp');
-      addWppMsg('bot', `📤 **[Disparo Automático para ${cli.name} • ${cli.phone}]**\n${msg}`);
-      showToast(`Mensagem de aniversário disparada para ${cli.name}!`, 'success');
-    }
-
-    function dispatchAllEligibleBirthdays() {
-      const elig = state.clients.filter(isBirthdayEligible);
-      if (!elig.length) {
-        showToast('Nenhum cliente na janela de aniversário configurada.', 'info');
-        return;
-      }
-      elig.forEach(cli => {
-        const msg = state.campaign.template
-          .replace(/\{nome\}/gi, cli.name)
-          .replace(/\{premio\}/gi, state.campaign.rewardType);
-        addWppMsg('bot', `📤 **[Campanha → ${cli.name}]**\n${msg}`);
-      });
-      showToast(`Campanha disparada para ${elig.length} cliente(s)!`, 'success');
+    function renderWppMessages() {
+      const box = document.getElementById('wpp-messages');
+      if (!box) return;
+      box.innerHTML = state.wppMessages.map(m => {
+        const isClient = m.sender === 'client';
+        return `
+          <div class="flex ${isClient ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs shadow ${isClient ? 'wpp-client-bubble bg-[#005c4b] text-white rounded-tr-sm' : 'wpp-bot-bubble bg-[#202c33] text-zinc-100 rounded-tl-sm'}">
+              <p class="leading-relaxed whitespace-pre-line">${escapeHTML(m.text)}</p>
+              ${m.buttons && m.buttons.length ? `
+                <div class="flex flex-wrap gap-1.5 mt-2.5">
+                  ${m.buttons.map(b => `<button onclick="handleWppButtonClick('${escapeHTML(b.action)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 font-semibold text-[11px] transition">${escapeHTML(b.label)}</button>`).join('')}
+                </div>
+              ` : ''}
+              <span class="block text-[10px] opacity-60 text-right mt-1">${m.time}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
     }
 
     // =========================================================================
-    // 11. ABA 5: SERVIÇOS
+    // 11. ABA 5: SERVIÇOS & PRODUTOS
     // =========================================================================
     function renderServicesTable() {
       const tbody = document.getElementById('services-table-body');
+      if (!tbody) return;
+      if (!state.services.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-zinc-500">Nenhum item cadastrado.</td></tr>`;
+        return;
+      }
       tbody.innerHTML = state.services.map(s => `
         <tr class="hover:bg-zinc-800/40 transition">
           <td class="py-3 px-2 font-bold text-zinc-100">${escapeHTML(s.name)}</td>
           <td class="py-3 px-2">
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${s.category === 'Produto' ? 'bg-sky-500/15 text-sky-400' : 'bg-amber-500/15 text-amber-400'}">${escapeHTML(s.category)}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${s.category === 'Produto' ? 'bg-sky-500/15 text-sky-400' : 'bg-amber-500/15 text-amber-400'}">${escapeHTML(s.category)}</span>
           </td>
           <td class="py-3 px-2 text-center text-zinc-300">${s.category === 'Produto' ? '—' : `${s.duration || 30} min`}</td>
-          <td class="py-3 px-2 text-right font-bold text-amber-400">${formatBRL(s.price)}</td>
-          <td class="py-3 px-2 text-right space-x-1 whitespace-nowrap">
-            <button onclick="editService('${s.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200">Editar</button>
-            <button onclick="deleteService('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">Excluir</button>
+          <td class="py-3 px-2 text-right font-extrabold text-amber-400">${formatBRL(s.price)}</td>
+          <td class="py-3 px-2 text-right whitespace-nowrap space-x-1">
+            <button onclick="editService('${s.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold">Editar</button>
+            <button onclick="deleteService('${s.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Excluir</button>
           </td>
         </tr>
       `).join('');
@@ -2659,26 +2957,35 @@ alter table sales disable row level security;</pre>
     function handleServiceSubmit(e) {
       e.preventDefault();
       const editId = document.getElementById('service-edit-id').value;
+      const name = document.getElementById('service-name').value.trim();
+      const price = parseFloat(document.getElementById('service-price').value) || 0;
       const category = document.getElementById('service-category').value;
-      const obj = {
-        id: editId || 'srv-' + Date.now(),
-        name: document.getElementById('service-name').value.trim(),
-        price: parseFloat(document.getElementById('service-price').value) || 0,
-        duration: category === 'Produto' ? 0 : (parseInt(document.getElementById('service-duration').value, 10) || 30),
-        category
-      };
-      if (editId) {
-        const idx = state.services.findIndex(s => s.id === editId);
-        if (idx !== -1) state.services[idx] = obj;
-      } else {
-        state.services.push(obj);
+      const duration = category === 'Produto' ? 0 : (parseInt(document.getElementById('service-duration').value, 10) || 30);
+
+      if (!name || price <= 0) {
+        showToast('Informe um nome e preço válido.', 'error');
+        return;
       }
+
+      if (editId) {
+        const srv = state.services.find(s => s.id === editId);
+        if (srv) {
+          srv.name = name;
+          srv.price = price;
+          srv.category = category;
+          srv.duration = duration;
+        }
+        showToast('Item atualizado!', 'success');
+      } else {
+        state.services.push({ id: 'srv-' + Date.now(), name, price, duration, category });
+        showToast('Item cadastrado!', 'success');
+      }
+
       saveAll();
       resetServiceForm();
       renderServicesTable();
       renderCatalog();
       updateBadges();
-      showToast(editId ? 'Item atualizado!' : 'Item cadastrado!', 'success');
     }
 
     function editService(id) {
@@ -2688,7 +2995,7 @@ alter table sales disable row level security;</pre>
       document.getElementById('service-name').value = s.name;
       document.getElementById('service-price').value = s.price;
       document.getElementById('service-duration').value = s.duration || 0;
-      document.getElementById('service-category').value = s.category;
+      document.getElementById('service-category').value = s.category || 'Serviço';
       document.getElementById('service-form-title').textContent = 'Editar Serviço / Produto';
       document.getElementById('service-submit-btn').textContent = 'Salvar Alterações';
       document.getElementById('service-cancel-btn').classList.remove('hidden');
@@ -2704,10 +3011,8 @@ alter table sales disable row level security;</pre>
     }
 
     function deleteService(id) {
-      const s = state.services.find(x => x.id === id);
-      if (!s) return;
-      openConfirmModal('Excluir item', `Remover "${s.name}" do catálogo?`, async () => {
-        state.services = state.services.filter(x => x.id !== id);
+      openConfirmModal('Excluir item', 'Deseja remover este item do catálogo?', async () => {
+        state.services = state.services.filter(s => s.id !== id);
         if (state.cloudConnected && sbClient) {
           try { await sbClient.from('services').delete().eq('id', id); } catch (e) {}
         }
@@ -2720,7 +3025,7 @@ alter table sales disable row level security;</pre>
     }
 
     // =========================================================================
-    // 12. ABA 6: FECHAMENTO DE CAIXA
+    // 12. ABA 6: FECHAMENTO DE CAIXA, COMISSÕES & EXPORTAÇÃO CSV
     // =========================================================================
     function updateCommissionRate(val) {
       state.commissionRate = Math.min(100, Math.max(0, parseFloat(val) || 0));
@@ -2729,98 +3034,103 @@ alter table sales disable row level security;</pre>
     }
 
     function renderFechamento() {
-      document.getElementById('input-comissao-pct').value = state.commissionRate;
-
-      const bruto = state.sales.reduce((s, v) => s + Number(v.subtotal || 0), 0);
-      const descontos = state.sales.reduce((s, v) => s + Number(v.discount || 0), 0);
-      const liquido = state.sales.reduce((s, v) => s + Number(v.total || 0), 0);
-      const qtd = state.sales.length;
-      const ticket = qtd ? liquido / qtd : 0;
+      const sales = state.sales || [];
+      const bruto = sales.reduce((s, v) => s + Number(v.subtotal || 0), 0);
+      const descontos = sales.reduce((s, v) => s + Number(v.discount || 0), 0);
+      const liquido = sales.reduce((s, v) => s + Number(v.total || 0), 0);
+      const ticket = sales.length ? liquido / sales.length : 0;
 
       document.getElementById('kpi-bruto').textContent = formatBRL(bruto);
       document.getElementById('kpi-descontos').textContent = formatBRL(descontos);
       document.getElementById('kpi-liquido').textContent = formatBRL(liquido);
       document.getElementById('kpi-ticket').textContent = formatBRL(ticket);
-      document.getElementById('kpi-atendimentos').textContent = qtd;
+      document.getElementById('kpi-atendimentos').textContent = sales.length;
+      document.getElementById('input-comissao-pct').value = state.commissionRate;
 
+      // Resumo por forma de pagamento
       const methods = ['PIX', 'Cartão de Crédito', 'Cartão de Débito', 'Dinheiro'];
-      const payEl = document.getElementById('payment-summary-list');
-      payEl.innerHTML = methods.map(m => {
-        const sum = state.sales.filter(v => v.paymentMethod === m).reduce((s, v) => s + Number(v.total || 0), 0);
+      const payList = document.getElementById('payment-summary-list');
+      payList.innerHTML = methods.map(m => {
+        const sum = sales.filter(v => v.paymentMethod === m).reduce((s, v) => s + Number(v.total || 0), 0);
         const pct = liquido > 0 ? Math.round((sum / liquido) * 100) : 0;
         return `
           <div class="space-y-1">
             <div class="flex justify-between text-xs">
-              <span class="text-zinc-300 font-medium">${m}</span>
-              <span class="font-bold text-zinc-100">${formatBRL(sum)} <span class="text-zinc-500 font-normal">(${pct}%)</span></span>
+              <span class="font-semibold text-zinc-200">${m}</span>
+              <span class="font-bold text-amber-400">${formatBRL(sum)} <span class="text-zinc-500 font-normal">(${pct}%)</span></span>
             </div>
             <div class="w-full h-2 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
-              <div class="h-full bg-amber-500 rounded-full transition-all" style="width: ${pct}%"></div>
+              <div class="h-full bg-amber-500 rounded-full" style="width:${pct}%"></div>
             </div>
           </div>
         `;
       }).join('');
 
-      const rastreavel = state.sales.filter(v => v.paymentMethod !== 'Dinheiro').reduce((s, v) => s + Number(v.total || 0), 0);
-      const dinheiro = state.sales.filter(v => v.paymentMethod === 'Dinheiro').reduce((s, v) => s + Number(v.total || 0), 0);
-      const comCpf = state.sales.filter(v => v.fiscalMode === 'com_cpf').length;
-      const pendentes = state.sales.filter(v => v.fiscalMode === 'pendente_nfse').length;
-      const semCpf = qtd - comCpf - pendentes;
+      // Conferência fiscal
+      const rastreavel = sales.filter(v => v.paymentMethod !== 'Dinheiro').reduce((s, v) => s + Number(v.total || 0), 0);
+      const dinheiro = sales.filter(v => v.paymentMethod === 'Dinheiro').reduce((s, v) => s + Number(v.total || 0), 0);
+      const comCpf = sales.filter(v => v.fiscalMode === 'com_cpf').length;
+      const semCpf = sales.filter(v => v.fiscalMode === 'sem_cpf').length;
+      const pendNfse = sales.filter(v => v.fiscalMode === 'pendente_nfse').length;
+
       document.getElementById('fiscal-rastreavel').textContent = formatBRL(rastreavel);
       document.getElementById('fiscal-dinheiro').textContent = formatBRL(dinheiro);
-      document.getElementById('fiscal-nfse-resumo').textContent = `${comCpf} com CPF • ${semCpf} sem CPF${pendentes > 0 ? ` • ${pendentes} pendente(s)` : ''}`;
-      document.getElementById('barber-summary-list').innerHTML = state.barbers.map(b => {
-        const bSales = state.sales.filter(v => v.barber === b.name);
-        const bTotal = bSales.reduce((s, v) => s + Number(v.total || 0), 0);
-        const bMins = bSales.reduce((s, v) => s + Number(v.totalMinutes || 0), 0);
-        const comm = bTotal * (state.commissionRate / 100);
+      document.getElementById('fiscal-nfse-resumo').textContent = `${comCpf} c/ CPF • ${semCpf} s/ CPF • ${pendNfse} pend.`;
+
+      // Comissão por barbeiro
+      const barberNames = Array.from(new Set([...state.barbers.map(b => b.name), ...sales.map(s => s.barber).filter(Boolean)]));
+      const pct = Number(state.commissionRate || 0) / 100;
+      document.getElementById('barber-summary-list').innerHTML = barberNames.map(name => {
+        const bSales = sales.filter(v => v.barber === name);
+        const total = bSales.reduce((s, v) => s + Number(v.total || 0), 0);
+        const comm = total * pct;
         return `
           <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-1">
-            <p class="font-bold text-xs text-zinc-100">✂ ${escapeHTML(b.name)}</p>
-            <p class="text-[11px] text-zinc-400">Faturado: <strong class="text-zinc-200">${formatBRL(bTotal)}</strong></p>
-            <p class="text-[11px] text-zinc-400">Tempo atendido: <strong class="text-sky-400">${formatDuration(bMins)}</strong></p>
-            <p class="text-xs font-extrabold text-amber-400 pt-1 border-t border-zinc-800">Comissão: ${formatBRL(comm)}</p>
+            <p class="text-xs font-bold text-zinc-100">✂ ${escapeHTML(name)}</p>
+            <p class="text-[11px] text-zinc-400">${bSales.length} atend. • Total: ${formatBRL(total)}</p>
+            <p class="text-sm font-extrabold text-emerald-400">Comissão: ${formatBRL(comm)}</p>
           </div>
         `;
       }).join('');
 
+      // Tabela de vendas
       const tbody = document.getElementById('sales-table-body');
-      if (!state.sales.length) {
+      if (!sales.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-zinc-500">Nenhuma venda registrada ainda.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = state.sales.map(v => {
+      tbody.innerHTML = sales.map(v => {
         const hora = new Date(v.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         const itensTxt = (v.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
-        const isPending = v.fiscalMode === 'pendente_nfse';
+        const isPending = v.fiscalMode === 'pendente_nfse' || !v.nfseNumber;
         return `
           <tr class="hover:bg-zinc-800/40 transition">
             <td class="py-3 px-2 text-zinc-400 whitespace-nowrap">${hora}</td>
             <td class="py-3 px-2">
               <p class="font-bold text-zinc-100">${escapeHTML(v.clientName || 'Consumidor')}</p>
-              <p class="text-[11px] text-zinc-400">${escapeHTML(itensTxt)}</p>
+              <p class="text-[11px] text-zinc-400 truncate max-w-xs">${escapeHTML(itensTxt)}</p>
             </td>
-            <td class="py-3 px-2 text-zinc-300">${escapeHTML(v.barber)}</td>
-            <td class="py-3 px-2 text-zinc-300">${escapeHTML(v.paymentMethod)}</td>
+            <td class="py-3 px-2 text-zinc-300">${escapeHTML(v.barber || '—')}</td>
+            <td class="py-3 px-2 text-zinc-300">${escapeHTML(v.paymentMethod || '—')}</td>
             <td class="py-3 px-2">
               ${isPending
-                ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Pendente (Dinheiro)</span>`
-                : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">Nº ${v.nfseNumber} • ${v.cpf ? 'CPF' : 'Sem CPF'}</span>`}
+                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Pendente (Dinheiro)</span>`
+                : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">NFS-e #${escapeHTML(v.nfseNumber)}</span>`}
             </td>
-            <td class="py-3 px-2 text-right font-bold text-amber-400 whitespace-nowrap">${formatBRL(v.total)}</td>
-            <td class="py-3 px-2 text-right space-x-1 whitespace-nowrap">
+            <td class="py-3 px-2 text-right font-extrabold text-amber-400 whitespace-nowrap">${formatBRL(v.total)}</td>
+            <td class="py-3 px-2 text-right whitespace-nowrap space-x-1">
               ${isPending
-                ? `<button onclick="emitPendingSaleNfse('${v.id}')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold">Emitir NFS-e</button>`
-                : `<button onclick="openSaleDanfse('${v.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200">DANFSe</button>`}
-              <button onclick="deleteSale('${v.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">Estornar</button>
+                ? `<button onclick="emitPendingSaleNfse('${v.id}')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-semibold">Emitir NFS-e</button>`
+                : `<button onclick="reopenDanfse('${v.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold">DANFSe</button>`}
+              <button onclick="deleteSale('${v.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Estornar</button>
             </td>
           </tr>
         `;
       }).join('');
     }
 
-    function openSaleDanfse(saleId) {
+    function reopenDanfse(saleId) {
       const s = state.sales.find(v => v.id === saleId);
       if (s) showDanfseModal(s);
     }
@@ -2836,13 +3146,8 @@ alter table sales disable row level security;</pre>
       showToast(`NFS-e Nº ${s.nfseNumber} emitida com sucesso!`, 'success');
     }
 
-    function openSaleDanfse(saleId) {
-      const s = state.sales.find(v => v.id === saleId);
-      if (s) showDanfseModal(s);
-    }
-
     function deleteSale(saleId) {
-      openConfirmModal('Estornar venda', 'Tem certeza que deseja estornar esta venda do caixa?', async () => {
+      openConfirmModal('Estornar venda', 'Deseja remover esta venda do fechamento de caixa?', async () => {
         state.sales = state.sales.filter(v => v.id !== saleId);
         if (state.cloudConnected && sbClient) {
           try { await sbClient.from('sales').delete().eq('id', saleId); } catch (e) {}
@@ -2855,7 +3160,7 @@ alter table sales disable row level security;</pre>
     }
 
     function confirmClearCashier() {
-      openConfirmModal('Zerar caixa do dia', 'Isso apagará todas as vendas listadas no fechamento atual. Continuar?', async () => {
+      openConfirmModal('Zerar Caixa', 'Isso apagará todas as vendas listadas no Fechamento de Caixa atual. Deseja continuar?', async () => {
         const ids = state.sales.map(s => s.id);
         state.sales = [];
         if (state.cloudConnected && sbClient && ids.length) {
@@ -2870,50 +3175,65 @@ alter table sales disable row level security;</pre>
 
     function exportCSV() {
       if (!state.sales.length) {
-        showToast('Não há vendas para exportar.', 'error');
+        showToast('Nenhuma venda para exportar.', 'info');
         return;
       }
-      const header = ['NFSe', 'DataHora', 'Cliente', 'CPF', 'Barbeiro', 'Pagamento', 'Bruto', 'Desconto', 'Liquido'];
+      const header = ['DataHora', 'NFS-e', 'Cliente', 'CPF', 'Barbeiro', 'Pagamento', 'StatusFiscal', 'Bruto', 'Desconto', 'Liquido', 'Itens'];
       const rows = state.sales.map(v => [
-        v.fiscalMode === 'pendente_nfse' ? 'Pendente' : v.nfseNumber,
         new Date(v.createdAt).toLocaleString('pt-BR'),
+        v.nfseNumber || 'PENDENTE',
         `"${(v.clientName || '').replace(/"/g, '""')}"`,
-        v.cpf || 'Nao informado',
-        v.barber,
-        v.paymentMethod,
+        v.cpf || '',
+        v.barber || '',
+        v.paymentMethod || '',
+        v.fiscalMode || '',
         Number(v.subtotal || 0).toFixed(2),
         Number(v.discount || 0).toFixed(2),
-        Number(v.total || 0).toFixed(2)
-      ]);
-      const csv = '\uFEFF' + [header.join(';'), ...rows.map(r => r.join(';'))].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        Number(v.total || 0).toFixed(2),
+        `"${(v.items || []).map(i => `${i.qty}x ${i.name}`).join('; ').replace(/"/g, '""')}"`
+      ].join(';'));
+
+      const blob = new Blob(['\uFEFF' + [header.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `fechamento-barbearia-${getDateOffsetISO(0)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Relatório CSV baixado!', 'success');
+      showToast('Relatório CSV exportado!', 'success');
     }
 
     // =========================================================================
-    // 13. ABA 7: CONFIGURAÇÕES, EQUIPE DE BARBEIROS, SUPABASE & FISCAL
+    // 13. ABA 7: CONFIGURAÇÕES, EQUIPE, SUPABASE & FISCAL
     // =========================================================================
+    function getClientBookingUrl() {
+      try {
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          const base = window.location.origin + window.location.pathname;
+          return `${base}?modo=cliente`;
+        }
+      } catch (e) {}
+      return DEFAULT_CLIENT_URL;
+    }
+
     function renderConfigTab() {
       applyBrandUI();
       applyThemeUI();
       renderBarbersConfig();
+
       document.getElementById('cfg-shop-wpp').value = state.shopWhatsapp || '';
       document.getElementById('cfg-client-link-preview').textContent = getClientBookingUrl();
+
       document.getElementById('sb-url').value = state.supabaseCfg.url || '';
       document.getElementById('sb-key').value = state.supabaseCfg.key || '';
+      updateCloudStatusUI();
+
       document.getElementById('cfg-razao').value = state.fiscalCfg.razao || '';
       document.getElementById('cfg-fantasia').value = state.fiscalCfg.fantasia || '';
       document.getElementById('cfg-cnpj').value = state.fiscalCfg.cnpj || '';
       document.getElementById('cfg-im').value = state.fiscalCfg.im || '';
       document.getElementById('cfg-env').value = state.fiscalCfg.env || 'homologacao';
       document.getElementById('cfg-fiscal-endpoint').value = state.fiscalCfg.endpoint || '';
-      updateCloudBadge();
     }
 
     function renderBarbersConfig() {
@@ -2923,11 +3243,11 @@ alter table sales disable row level security;</pre>
         <div class="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5">
           <div>
             <p class="text-xs font-bold text-zinc-100">✂ ${escapeHTML(b.name)}</p>
-            <p class="text-[11px] text-zinc-400">${escapeHTML(b.schedule || 'Seg a Sáb • 09h às 19h')}</p>
+            <p class="text-[11px] text-zinc-400">${escapeHTML(b.schedule || 'Seg a Sáb • 09h às 20h')}</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="editBarber('${b.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs">Editar</button>
-            <button type="button" onclick="deleteBarber('${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs">Excluir</button>
+            <button type="button" onclick="editBarber('${b.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold">Editar</button>
+            <button type="button" onclick="deleteBarber('${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold">Excluir</button>
           </div>
         </div>
       `).join('');
@@ -2937,30 +3257,30 @@ alter table sales disable row level security;</pre>
       e.preventDefault();
       const editId = document.getElementById('barber-edit-id').value;
       const name = document.getElementById('barber-name-input').value.trim();
-      const schedule = document.getElementById('barber-schedule-input').value.trim() || 'Seg a Sáb • 09h às 19h (blocos de 30 min)';
+      const schedule = document.getElementById('barber-schedule-input').value.trim() || 'Seg a Sáb • 09h às 20h (blocos de 30 min)';
       if (!name) return;
 
       if (editId) {
-        const idx = state.barbers.findIndex(b => b.id === editId);
-        if (idx !== -1) {
-          const oldName = state.barbers[idx].name;
-          state.barbers[idx] = { id: editId, name, schedule };
+        const b = state.barbers.find(x => x.id === editId);
+        if (b) {
+          const oldName = b.name;
+          b.name = name;
+          b.schedule = schedule;
           if (oldName !== name) {
-            state.appointments.forEach(a => {
-              if (a.barber === oldName) a.barber = name;
-            });
+            state.appointments.forEach(a => { if (a.barber === oldName) a.barber = name; });
+            if (state.agendaBarber === oldName) state.agendaBarber = name;
           }
-          if (state.agendaBarber === oldName) state.agendaBarber = name;
-          if (state.cpBarber === oldName) state.cpBarber = name;
         }
+        showToast('Barbeiro atualizado na equipe e na agenda!', 'success');
       } else {
         state.barbers.push({ id: 'bar-' + Date.now(), name, schedule });
+        showToast('Barbeiro adicionado!', 'success');
       }
+
       saveAll();
       resetBarberForm();
-      populateBarberSelects();
       renderBarbersConfig();
-      showToast(editId ? 'Barbeiro atualizado na nuvem!' : 'Barbeiro adicionado!', 'success');
+      populateBarberSelects();
     }
 
     function editBarber(id) {
@@ -2983,21 +3303,17 @@ alter table sales disable row level security;</pre>
 
     function deleteBarber(id) {
       if (state.barbers.length <= 1) {
-        showToast('Mantenha pelo menos 1 barbeiro cadastrado.', 'error');
+        showToast('É necessário manter pelo menos 1 barbeiro cadastrado.', 'error');
         return;
       }
-      const b = state.barbers.find(x => x.id === id);
-      if (!b) return;
-      openConfirmModal('Remover barbeiro', `Remover "${b.name}" da equipe?`, async () => {
-        state.barbers = state.barbers.filter(x => x.id !== id);
-        if (state.agendaBarber === b.name) state.agendaBarber = state.barbers[0].name;
-        if (state.cpBarber === b.name) state.cpBarber = state.barbers[0].name;
+      openConfirmModal('Remover barbeiro', 'Deseja remover este barbeiro da equipe?', async () => {
+        state.barbers = state.barbers.filter(b => b.id !== id);
         if (state.cloudConnected && sbClient) {
           try { await sbClient.from('barbers').delete().eq('id', id); } catch (e) {}
         }
         saveAll();
-        populateBarberSelects();
         renderBarbersConfig();
+        populateBarberSelects();
         showToast('Barbeiro removido.', 'info');
       });
     }
@@ -3009,45 +3325,52 @@ alter table sales disable row level security;</pre>
       showToast('WhatsApp da barbearia salvo!', 'success');
     }
 
-    async function saveFiscalConfig(e) {
+    function copyClientBookingLink() {
+      const link = getClientBookingUrl();
+      copyTextFallback(link);
+      showToast('Link do cliente copiado!', 'success');
+    }
+
+    function saveFiscalConfig(e) {
       e.preventDefault();
       state.fiscalCfg = {
-        razao: document.getElementById('cfg-razao').value.trim() || '29.767.211 ROLIMAR GOMES DIAS',
-        fantasia: document.getElementById('cfg-fantasia').value.trim() || 'BARBEARIA DOS TOPS',
-        cnpj: document.getElementById('cfg-cnpj').value.trim() || '29.767.211/0001-36',
-        im: document.getElementById('cfg-im').value.trim() || '40700901',
+        razao: document.getElementById('cfg-razao').value.trim(),
+        fantasia: document.getElementById('cfg-fantasia').value.trim(),
+        cnpj: document.getElementById('cfg-cnpj').value.trim(),
+        im: document.getElementById('cfg-im').value.trim(),
         env: document.getElementById('cfg-env').value,
         endpoint: document.getElementById('cfg-fiscal-endpoint').value.trim()
       };
       saveAll(true);
-      await saveAppSettingCloud('fiscal_cfg', state.fiscalCfg);
-      showToast('Configuração fiscal (ME - Manaus/AM) salva!', 'success');
+      saveAppSettingCloud('fiscal_cfg', state.fiscalCfg);
+      showToast('Dados fiscais salvos!', 'success');
     }
 
     function copySupabaseSQL() {
       const code = document.getElementById('supabase-sql-code').textContent;
       copyTextFallback(code);
-      showToast('Script SQL copiado! Cole no SQL Editor do Supabase.', 'success');
+      showToast('SQL copiado! Cole no SQL Editor do Supabase.', 'success');
     }
 
     // =========================================================================
-    // 14. INTEGRAÇÃO REAL COM SUPABASE
+    // 14. INTEGRAÇÃO SUPABASE (NUVEM)
     // =========================================================================
-    function updateCloudBadge() {
+    function updateCloudStatusUI() {
+      const connected = state.cloudConnected;
       const dot = document.getElementById('header-cloud-dot');
       const txt = document.getElementById('header-cloud-text');
       const pill = document.getElementById('header-cloud-pill');
-      const cfgStatus = document.getElementById('cfg-cloud-status');
+      const badge = document.getElementById('cfg-cloud-status');
       const btnSync = document.getElementById('sb-sync-btn');
       const btnDisc = document.getElementById('sb-disconnect-btn');
 
-      if (state.cloudConnected) {
+      if (connected) {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
         txt.textContent = 'Supabase Conectado';
         pill.className = 'flex items-center gap-1.5 text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-xl transition';
-        if (cfgStatus) {
-          cfgStatus.textContent = '● Conectado na Nuvem';
-          cfgStatus.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap';
+        if (badge) {
+          badge.textContent = '● Conectado na Nuvem';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap';
         }
         if (btnSync) btnSync.classList.remove('hidden');
         if (btnDisc) btnDisc.classList.remove('hidden');
@@ -3055,153 +3378,123 @@ alter table sales disable row level security;</pre>
         dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
         txt.textContent = 'Modo Local';
         pill.className = 'flex items-center gap-1.5 text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-700 px-3 py-1.5 rounded-xl hover:border-amber-500/50 transition';
-        if (cfgStatus) {
-          cfgStatus.textContent = 'Desconectado (Local)';
-          cfgStatus.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700 whitespace-nowrap';
+        if (badge) {
+          badge.textContent = 'Desconectado';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700 whitespace-nowrap';
         }
         if (btnSync) btnSync.classList.add('hidden');
         if (btnDisc) btnDisc.classList.add('hidden');
       }
     }
 
+    async function connectSupabase(e) {
+      e.preventDefault();
+      const url = document.getElementById('sb-url').value.trim();
+      const key = document.getElementById('sb-key').value.trim();
+      if (!url || !key) return;
+      state.supabaseCfg = { url, key };
+      saveAll(true);
+      await initSupabaseConnection(false);
+    }
+
     async function initSupabaseConnection(silent = true) {
       if (!window.supabase || !state.supabaseCfg.url || !state.supabaseCfg.key) {
         state.cloudConnected = false;
-        updateCloudBadge();
-        return false;
+        updateCloudStatusUI();
+        return;
       }
       try {
         sbClient = window.supabase.createClient(state.supabaseCfg.url, state.supabaseCfg.key);
         const { error } = await sbClient.from('services').select('id').limit(1);
         if (error) throw error;
         state.cloudConnected = true;
-        updateCloudBadge();
+        updateCloudStatusUI();
         await syncFromSupabase(silent);
-        return true;
+        if (!silent) showToast('Conectado e sincronizado com o Supabase!', 'success');
       } catch (err) {
-        console.warn('Supabase indisponível:', err);
+        console.error('Supabase erro:', err);
         state.cloudConnected = false;
-        updateCloudBadge();
-        if (!silent) showToast('Não foi possível conectar ao Supabase. Verifique URL, Chave e se o SQL foi executado.', 'error');
-        return false;
+        updateCloudStatusUI();
+        if (!silent) showToast('Erro ao conectar ao Supabase. Verifique URL, Key e se rodou o SQL.', 'error');
       }
     }
 
-    async function connectSupabase(e) {
-      e.preventDefault();
-      state.supabaseCfg = {
-        url: document.getElementById('sb-url').value.trim(),
-        key: document.getElementById('sb-key').value.trim()
-      };
-      saveAll(true);
-      const ok = await initSupabaseConnection(false);
-      if (ok) showToast('Conectado e sincronizado com o Supabase!', 'success');
-    }
-
-    async function manualSyncSupabase() {
-      if (!sbClient || !state.cloudConnected) return;
-      await syncToSupabase(true);
-      await syncFromSupabase(false);
-      showToast('Sincronização concluída!', 'success');
-    }
-
-    function disconnectSupabase() {
-      sbClient = null;
-      state.cloudConnected = false;
-      state.supabaseCfg = { url: '', key: '' };
-      saveAll(true);
-      renderConfigTab();
-      showToast('Desconectado do Supabase (Modo Local ativo).', 'info');
-    }
-
     async function syncFromSupabase(silent = true) {
-      if (!sbClient) return;
+      if (!sbClient || !state.cloudConnected) return;
       try {
-        const [setRes, barRes, srvRes, cliRes, aptRes, salRes] = await Promise.all([
-          sbClient.from('app_settings').select('*'),
-          sbClient.from('barbers').select('*'),
+        const [srvRes, cliRes, aptRes, salRes, barRes, setRes] = await Promise.all([
           sbClient.from('services').select('*'),
           sbClient.from('clients').select('*'),
           sbClient.from('appointments').select('*'),
-          sbClient.from('sales').select('*').order('created_at', { ascending: false })
+          sbClient.from('sales').select('*').order('created_at', { ascending: false }),
+          sbClient.from('barbers').select('*'),
+          sbClient.from('app_settings').select('*')
         ]);
 
-        // Configurações globais na nuvem (Senha PIN, Marca, WhatsApp, Campanha, Fiscal)
-        if (setRes && !setRes.error && Array.isArray(setRes.data)) {
+        if (srvRes.data && srvRes.data.length) {
+          state.services = srvRes.data.map(s => ({
+            id: s.id, name: s.name, price: Number(s.price), duration: Number(s.duration || 0), category: s.category || 'Serviço'
+          }));
+        } else {
+          await syncToSupabase(true);
+        }
+
+        if (cliRes.data && cliRes.data.length) {
+          state.clients = cliRes.data.map(c => ({
+            id: c.id, name: c.name, phone: c.phone || '', cpf: c.cpf || '', birthDate: c.birth_date || ''
+          }));
+        }
+
+        if (aptRes.data) {
+          state.appointments = aptRes.data.map(a => ({
+            id: a.id, date: a.date, time: a.time, barber: a.barber,
+            clientId: a.client_id, serviceIds: Array.isArray(a.service_ids) ? a.service_ids : [],
+            origin: a.origin || 'Manual', status: a.status || 'Confirmado'
+          }));
+        }
+
+        if (salRes.data) {
+          state.sales = salRes.data.map(v => ({
+            id: v.id, nfseNumber: v.nfse_number || '', createdAt: v.created_at,
+            barber: v.barber, items: Array.isArray(v.items) ? v.items : [],
+            totalMinutes: Number(v.total_minutes || 0), subtotal: Number(v.subtotal || 0),
+            discount: Number(v.discount || 0), discountReason: v.discount_reason || '',
+            total: Number(v.total || 0), paymentMethod: v.payment_method || 'PIX',
+            fiscalMode: v.fiscal_mode || 'sem_cpf', cpf: v.cpf || '', clientName: v.client_name || ''
+          }));
+        }
+
+        if (barRes.data && barRes.data.length) {
+          state.barbers = barRes.data.map(b => ({ id: b.id, name: b.name, schedule: b.schedule || '' }));
+        }
+
+        if (setRes.data && setRes.data.length) {
           setRes.data.forEach(row => {
             if (row.key === 'admin_pin_hash' && row.value && row.value.hash) {
               state.adminPinHash = row.value.hash;
               cloudPinLoaded = true;
-            } else if (row.key === 'brand_cfg' && row.value) {
+            }
+            if (row.key === 'brand_cfg' && row.value) {
               state.brandCfg = { ...state.brandCfg, ...row.value };
-              applyBrandUI();
-            } else if (row.key === 'shop_wpp' && row.value && row.value.phone) {
+            }
+            if (row.key === 'shop_wpp' && row.value && row.value.phone) {
               state.shopWhatsapp = row.value.phone;
-            } else if (row.key === 'campaign' && row.value) {
+            }
+            if (row.key === 'campaign_cfg' && row.value) {
               state.campaign = { ...state.campaign, ...row.value };
-            } else if (row.key === 'fiscal_cfg' && row.value) {
+            }
+            if (row.key === 'fiscal_cfg' && row.value) {
               state.fiscalCfg = { ...state.fiscalCfg, ...row.value };
             }
           });
         }
 
-        const isEmptyCloud = (!srvRes.data || !srvRes.data.length) && (!cliRes.data || !cliRes.data.length);
-        if (isEmptyCloud) {
-          await syncToSupabase(true);
-          if (!silent) showToast('Dados iniciais enviados para o seu Supabase!', 'success');
-          return;
-        }
-
-        if (barRes && !barRes.error && barRes.data && barRes.data.length) {
-          state.barbers = barRes.data.map(r => ({
-            id: r.id, name: r.name, schedule: r.schedule || 'Seg a Sáb • 09h às 19h (blocos de 30 min)'
-          }));
-          if (!state.barbers.some(b => b.name === state.agendaBarber)) state.agendaBarber = state.barbers[0].name;
-          if (!state.barbers.some(b => b.name === state.cpBarber)) state.cpBarber = state.barbers[0].name;
-          populateBarberSelects();
-        } else if (barRes && !barRes.error && (!barRes.data || !barRes.data.length)) {
-          await sbClient.from('barbers').upsert(state.barbers.map(b => ({
-            id: b.id, name: b.name, schedule: b.schedule || ''
-          })));
-        }
-
-        if (srvRes.data && srvRes.data.length) {
-          state.services = srvRes.data.map(r => ({
-            id: r.id, name: r.name, price: Number(r.price), duration: Number(r.duration || 0), category: r.category || 'Serviço'
-          }));
-        }
-        if (cliRes.data && cliRes.data.length) {
-          state.clients = cliRes.data.map(r => ({
-            id: r.id, name: r.name, phone: r.phone || '', cpf: r.cpf || '', birthDate: r.birth_date || ''
-          }));
-        }
-        if (aptRes.data) {
-          state.appointments = aptRes.data.map(r => ({
-            id: r.id, date: r.date, time: r.time, barber: r.barber,
-            clientId: r.client_id || '', serviceIds: Array.isArray(r.service_ids) ? r.service_ids : [],
-            origin: r.origin || 'Manual', status: r.status || 'Confirmado'
-          }));
-        }
-        if (salRes.data) {
-          state.sales = salRes.data.map(r => ({
-            id: r.id, nfseNumber: r.nfse_number || '000001', createdAt: r.created_at,
-            barber: r.barber, items: Array.isArray(r.items) ? r.items : [],
-            totalMinutes: Number(r.total_minutes || 0), subtotal: Number(r.subtotal || 0),
-            discount: Number(r.discount || 0), discountReason: r.discount_reason || 'Desconto Incondicional',
-            total: Number(r.total || 0), paymentMethod: r.payment_method || 'PIX',
-            fiscalMode: r.fiscal_mode || 'sem_cpf', cpf: r.cpf || '', clientName: r.client_name || 'Consumidor'
-          }));
-          if (state.sales.length) {
-            const maxSeq = Math.max(...state.sales.map(s => parseInt(s.nfseNumber, 10) || 0));
-            if (maxSeq >= state.nfseSeq) state.nfseSeq = maxSeq + 1;
-          }
-        }
-
         saveAll(true);
         refreshAllViews();
         if (isClientPortalMode) renderClientPortal();
+        if (!silent) showToast('Dados sincronizados da nuvem!', 'success');
       } catch (err) {
-        console.error('Erro ao ler Supabase:', err);
+        console.error('Erro syncFromSupabase:', err);
       }
     }
 
@@ -3209,84 +3502,52 @@ alter table sales disable row level security;</pre>
       if (!sbClient || !state.cloudConnected) return;
       try {
         if (state.barbers.length) {
-          try {
-            await sbClient.from('barbers').upsert(state.barbers.map(b => ({
-              id: b.id, name: b.name, schedule: b.schedule || ''
-            })));
-          } catch (e) {}
+          await sbClient.from('barbers').upsert(state.barbers.map(b => ({ id: b.id, name: b.name, schedule: b.schedule || '' })));
         }
         if (state.services.length) {
-          await sbClient.from('services').upsert(state.services.map(s => ({
-            id: s.id, name: s.name, price: s.price, duration: s.duration || 0, category: s.category
-          })));
+          await sbClient.from('services').upsert(state.services.map(s => ({ id: s.id, name: s.name, price: s.price, duration: s.duration || 0, category: s.category })));
         }
         if (state.clients.length) {
-          await sbClient.from('clients').upsert(state.clients.map(c => ({
-            id: c.id, name: c.name, phone: c.phone || '', cpf: c.cpf || '', birth_date: c.birthDate || ''
-          })));
+          await sbClient.from('clients').upsert(state.clients.map(c => ({ id: c.id, name: c.name, phone: c.phone || '', cpf: c.cpf || '', birth_date: c.birthDate || '' })));
         }
         if (state.appointments.length) {
           await sbClient.from('appointments').upsert(state.appointments.map(a => ({
             id: a.id, date: a.date, time: a.time, barber: a.barber,
-            client_id: a.clientId || '', service_ids: a.serviceIds || [],
-            origin: a.origin || 'Manual', status: a.status || 'Confirmado'
+            client_id: a.clientId, service_ids: a.serviceIds, origin: a.origin || 'Manual', status: a.status || 'Confirmado'
           })));
         }
         if (state.sales.length) {
           await sbClient.from('sales').upsert(state.sales.map(v => ({
-            id: v.id, nfse_number: v.nfseNumber, created_at: v.createdAt,
-            barber: v.barber, items: v.items || [], total_minutes: v.totalMinutes || 0,
+            id: v.id, nfse_number: v.nfseNumber || '', created_at: v.createdAt,
+            barber: v.barber, items: v.items, total_minutes: v.totalMinutes || 0,
             subtotal: v.subtotal, discount: v.discount || 0, discount_reason: v.discountReason || '',
             total: v.total, payment_method: v.paymentMethod, fiscal_mode: v.fiscalMode,
             cpf: v.cpf || '', client_name: v.clientName || ''
           })));
         }
+        if (!silent) showToast('Sincronizado com o Supabase!', 'success');
       } catch (err) {
-        console.error('Erro ao gravar no Supabase:', err);
-        if (!silent) showToast('Erro ao sincronizar com o Supabase.', 'error');
+        console.error('Erro syncToSupabase:', err);
       }
     }
 
+    async function manualSyncSupabase() {
+      await syncToSupabase(true);
+      await syncFromSupabase(false);
+    }
+
+    function disconnectSupabase() {
+      sbClient = null;
+      state.cloudConnected = false;
+      state.supabaseCfg = { url: '', key: '' };
+      localStorage.removeItem(KEYS.SUPABASE_CFG);
+      updateCloudStatusUI();
+      showToast('Desconectado do Supabase (Modo Local ativo).', 'info');
+    }
+
     // =========================================================================
-    // 15. PORTAL DO CLIENTE (?modo=cliente)
+    // 15. PORTAL EXCLUSIVO DO CLIENTE (?modo=cliente)
     // =========================================================================
-    function getClientBookingUrl() {
-      try {
-        const u = new URL(window.location.href);
-        const isPublicSite = (u.protocol === 'http:' || u.protocol === 'https:') &&
-          (u.hostname.includes('netlify.app') || u.hostname.includes('github.io') || (!u.hostname.includes('localhost') && !u.hostname.includes('googleusercontent') && !u.hostname.includes('127.0.0.1')));
-        if (isPublicSite) {
-          u.searchParams.set('modo', 'cliente');
-          return u.toString();
-        }
-      } catch (e) {}
-      return DEFAULT_CLIENT_URL;
-    }
-
-    function copyClientBookingLink() {
-      const link = getClientBookingUrl();
-      copyTextFallback(link);
-      showToast('Link do cliente copiado! Cole no WhatsApp ou Instagram.', 'success');
-    }
-
-    function openClientPortalView() {
-      isClientPortalMode = true;
-      document.getElementById('admin-header').classList.add('hidden');
-      document.getElementById('admin-main').classList.add('hidden');
-      document.getElementById('admin-lock-screen').classList.add('hidden');
-      document.getElementById('admin-lock-screen').classList.remove('flex');
-      const cp = document.getElementById('client-portal-view');
-      cp.classList.remove('hidden');
-      cp.classList.add('flex');
-
-      const exitBtn = document.getElementById('cp-exit-preview-btn');
-      if (isClientPreviewFromAdmin) exitBtn.classList.remove('hidden');
-      else exitBtn.classList.add('hidden');
-
-      if (!state.barbers.some(b => b.name === state.cpBarber)) state.cpBarber = state.barbers[0].name;
-      renderClientPortal();
-    }
-
     function enterClientPortalPreview() {
       isClientPreviewFromAdmin = true;
       openClientPortalView();
@@ -3302,7 +3563,28 @@ alter table sales disable row level security;</pre>
       refreshAllViews();
     }
 
-    function cpToggleService(id) {
+    function openClientPortalView() {
+      isClientPortalMode = true;
+      document.getElementById('admin-header').classList.add('hidden');
+      document.getElementById('admin-main').classList.add('hidden');
+      document.getElementById('admin-lock-screen').classList.add('hidden');
+      document.getElementById('admin-lock-screen').classList.remove('flex');
+
+      const portal = document.getElementById('client-portal-view');
+      portal.classList.remove('hidden');
+      portal.classList.add('flex');
+
+      const exitBtn = document.getElementById('cp-exit-preview-btn');
+      if (isClientPreviewFromAdmin) exitBtn.classList.remove('hidden');
+      else exitBtn.classList.add('hidden');
+
+      if (!state.barbers.some(b => b.name === state.cpBarber)) {
+        state.cpBarber = state.barbers[0].name;
+      }
+      renderClientPortal();
+    }
+
+    function toggleCpService(id) {
       const idx = state.cpServiceIds.indexOf(id);
       if (idx === -1) state.cpServiceIds.push(id);
       else state.cpServiceIds.splice(idx, 1);
@@ -3310,119 +3592,119 @@ alter table sales disable row level security;</pre>
       renderClientPortal();
     }
 
-    function cpSelectBarber(name) {
+    function selectCpBarber(name) {
       state.cpBarber = name;
       state.cpTime = '';
       renderClientPortal();
     }
 
-    function cpSelectDate(iso) {
+    function selectCpDate(iso) {
       state.cpDate = iso;
       state.cpTime = '';
       renderClientPortal();
     }
 
-    function cpSelectTime(t) {
+    function selectCpTime(t) {
       state.cpTime = t;
       renderClientPortal();
     }
 
     function renderClientPortal() {
       applyBrandUI();
+
+      // 1. Serviços
       const onlyServices = state.services.filter(s => s.category === 'Serviço');
       document.getElementById('cp-services-list').innerHTML = onlyServices.map(s => {
-        const sel = state.cpServiceIds.includes(s.id);
+        const active = state.cpServiceIds.includes(s.id);
         return `
-          <button type="button" onclick="cpToggleService('${s.id}')" class="text-left p-3 rounded-xl border transition ${sel ? 'bg-amber-500/20 border-amber-500 text-amber-200' : 'bg-zinc-950 border-zinc-800 text-zinc-200 hover:border-zinc-700'}">
+          <button type="button" onclick="toggleCpService('${s.id}')" class="text-left p-3 rounded-xl border transition ${active ? 'bg-amber-500/20 border-amber-500 ring-1 ring-amber-500/50' : 'bg-zinc-950 border-zinc-800 hover:border-zinc-700'}">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-xs">${escapeHTML(s.name)}</span>
-              <span class="font-extrabold text-xs text-amber-400">${formatBRL(s.price)}</span>
+              <span class="text-xs font-bold text-zinc-100">${escapeHTML(s.name)}</span>
+              <span class="text-xs font-extrabold text-amber-400">${formatBRL(s.price)}</span>
             </div>
             <p class="text-[11px] text-zinc-400 mt-1">⏱ Duração: ${s.duration || 30} min</p>
           </button>
         `;
       }).join('');
 
-      const selectedSrvs = state.cpServiceIds.map(id => state.services.find(x => x.id === id)).filter(Boolean);
-      const totalPrice = selectedSrvs.reduce((s, x) => s + Number(x.price || 0), 0);
-      const mins = selectedSrvs.length ? getAppointmentDurationMinutes(state.cpServiceIds) : 30;
-      const blocks = getBlocksNeeded(mins);
+      const totalVal = state.cpServiceIds.reduce((sum, id) => {
+        const s = state.services.find(x => x.id === id);
+        return sum + (s ? Number(s.price) : 0);
+      }, 0);
+      const mins = state.cpServiceIds.length ? getAppointmentDurationMinutes(state.cpServiceIds) : 0;
+      const blocks = mins ? getBlocksNeeded(mins) : 1;
 
-      const durBox = document.getElementById('cp-duration-box');
-      if (selectedSrvs.length) {
-        durBox.innerHTML = `<span>⏱ Tempo estimado: <strong>${mins} min</strong> (${blocks} bloco${blocks > 1 ? 's' : ''})</span><strong class="text-amber-400">${formatBRL(totalPrice)}</strong>`;
-      } else {
-        durBox.innerHTML = `<span>Selecione um ou mais serviços acima</span><strong class="text-amber-400">R$ 0,00</strong>`;
-      }
+      document.getElementById('cp-duration-box').innerHTML = state.cpServiceIds.length
+        ? `<span>⏱ Tempo estimado: <strong>${mins} min</strong> (${blocks} bloco${blocks > 1 ? 's' : ''})</span><strong class="text-amber-400">${formatBRL(totalVal)}</strong>`
+        : `<span>Selecione um ou mais serviços acima</span><strong class="text-amber-400">R$ 0,00</strong>`;
 
+      // 2. Barbeiros
       document.getElementById('cp-barbers-list').innerHTML = state.barbers.map(b => {
         const active = b.name === state.cpBarber;
         return `
-          <button type="button" onclick="cpSelectBarber('${escapeHTML(b.name)}')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">
+          <button type="button" onclick="selectCpBarber('${escapeHTML(b.name)}')" class="px-3 py-2.5 rounded-xl border text-xs font-bold transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400 shadow' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">
             ✂ ${escapeHTML(b.name)}
           </button>
         `;
       }).join('');
 
+      // 3. Dias
       const days = [0, 1, 2, 3, 4].map(i => getDateOffsetISO(i));
       document.getElementById('cp-days-list').innerHTML = days.map((iso, idx) => {
         const active = iso === state.cpDate;
         const [, m, d] = iso.split('-');
         return `
-          <button type="button" onclick="cpSelectDate('${iso}')" class="py-2 px-2 rounded-xl text-center border transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400 font-bold' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">
+          <button type="button" onclick="selectCpDate('${iso}')" class="px-2 py-2 rounded-xl border text-center transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400 font-bold' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">
             <span class="block text-xs capitalize">${formatShortDayLabel(iso, idx)}</span>
-            <span class="block text-[11px] opacity-80">${d}/${m}</span>
+            <span class="block text-[10px] opacity-80">${d}/${m}</span>
           </button>
         `;
       }).join('');
 
-      const allSlots = getTimeSlotsForBarber(state.cpBarber);
+      // 4. Horários (mostrando Livres, Ocupados e Indisponíveis com alto contraste)
+      const slots = getTimeSlotsForBarber(state.cpBarber);
       const occupiedMap = buildOccupiedMap(state.cpDate, state.cpBarber);
-      const availableSet = new Set(getAvailableStartSlots(state.cpDate, state.cpBarber, blocks));
-      const slotsEl = document.getElementById('cp-slots-list');
+      const availStarts = new Set(getAvailableStartSlots(state.cpDate, state.cpBarber, blocks));
 
-      if (!allSlots.length) {
-        slotsEl.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-zinc-400 bg-zinc-950 rounded-xl border border-zinc-800">Sem horários configurados para ${escapeHTML(state.cpBarber)}.</div>`;
-      } else {
-        const legend = `
-          <div class="col-span-full flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 pb-1">
-            <span>Expediente: <strong>${escapeHTML((state.barbers.find(b => b.name === state.cpBarber) || {}).schedule || '09h às 20h')}</strong></span>
-            <span class="flex items-center gap-2.5">
-              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Livre</span>
-              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span> Ocupado</span>
-            </span>
-          </div>
-        `;
+      const barberObj = state.barbers.find(b => b.name === state.cpBarber) || {};
+      const legendHTML = `
+        <div class="col-span-full flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 pb-1">
+          <span>Expediente: <strong>${escapeHTML(barberObj.schedule || '09h às 20h')}</strong></span>
+          <span class="flex items-center gap-3">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Livre</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span> Ocupado</span>
+          </span>
+        </div>
+      `;
 
-        slotsEl.innerHTML = legend + allSlots.map(t => {
-          const isOccupied = !!occupiedMap[t];
-          const isAvailable = availableSet.has(t);
-          const active = t === state.cpTime;
+      document.getElementById('cp-slots-list').innerHTML = legendHTML + slots.map(t => {
+        const isOcc = !!occupiedMap[t];
+        const canBook = !isOcc && availStarts.has(t);
+        const isSelected = state.cpTime === t;
 
-          if (isOccupied) {
-            return `
-              <button type="button" disabled title="Horário já reservado" class="py-2 px-1 rounded-xl text-xs font-semibold border bg-rose-950/30 border-rose-500/25 text-rose-300/60 cursor-not-allowed flex flex-col items-center leading-tight">
-                <span class="line-through">${t}</span>
-                <span class="text-[9px] font-bold uppercase tracking-wide text-rose-400/80 mt-0.5">Ocupado</span>
-              </button>
-            `;
-          }
-          if (!isAvailable) {
-            return `
-              <button type="button" disabled title="Tempo insuficiente para os serviços escolhidos antes do próximo horário ou fechamento" class="py-2 px-1 rounded-xl text-xs font-semibold border bg-zinc-950/70 border-zinc-800 text-zinc-500 cursor-not-allowed flex flex-col items-center leading-tight">
-                <span>${t}</span>
-                <span class="text-[9px] uppercase tracking-wide text-zinc-500 mt-0.5">Indisponível</span>
-              </button>
-            `;
-          }
+        if (isOcc) {
           return `
-            <button type="button" onclick="cpSelectTime('${t}')" class="py-2 px-1 rounded-xl text-xs font-bold border transition flex flex-col items-center leading-tight ${active ? 'bg-emerald-500 text-zinc-950 border-emerald-400 shadow-md' : 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300 hover:bg-emerald-900/40'}">
-              <span>${t}</span>
-              <span class="text-[9px] font-semibold uppercase tracking-wide ${active ? 'text-zinc-950/80' : 'text-emerald-400/80'} mt-0.5">${active ? 'Selecionado' : 'Livre'}</span>
+            <button type="button" disabled class="p-2 rounded-xl border bg-rose-950/30 border-rose-500/25 text-center cursor-not-allowed opacity-85">
+              <span class="block text-xs font-bold text-rose-300/60 line-through">${t}</span>
+              <span class="block text-[9px] font-bold uppercase text-rose-400/80">Ocupado</span>
             </button>
           `;
-        }).join('');
-      }
+        }
+        if (!canBook) {
+          return `
+            <button type="button" disabled class="p-2 rounded-xl border bg-zinc-950/60 border-zinc-800 text-center cursor-not-allowed opacity-50" title="Tempo insuficiente antes do próximo agendamento ou fechamento">
+              <span class="block text-xs font-bold text-zinc-500">${t}</span>
+              <span class="block text-[9px] font-semibold uppercase text-zinc-500">Indisp.</span>
+            </button>
+          `;
+        }
+        return `
+          <button type="button" onclick="selectCpTime('${t}')" class="p-2 rounded-xl border text-center transition ${isSelected ? 'bg-amber-500 text-zinc-950 border-amber-400 font-extrabold shadow-md' : 'bg-emerald-950/30 border-emerald-500/30 hover:bg-emerald-900/40 text-emerald-300'}">
+            <span class="block text-xs font-extrabold">${t}</span>
+            <span class="block text-[9px] font-bold uppercase ${isSelected ? 'text-zinc-950' : 'text-emerald-400/80'}">${isSelected ? 'Selecionado' : 'Livre'}</span>
+          </button>
+        `;
+      }).join('');
     }
 
     async function submitClientPortalBooking(e) {
@@ -3432,7 +3714,7 @@ alter table sales disable row level security;</pre>
         return;
       }
       if (!state.cpTime) {
-        showToast('Escolha um horário disponível.', 'error');
+        showToast('Escolha um horário livre na grade.', 'error');
         return;
       }
 
@@ -3441,66 +3723,69 @@ alter table sales disable row level security;</pre>
       const birthDate = document.getElementById('cp-birth').value;
       const cpf = document.getElementById('cp-cpf').value.trim();
 
-      let client = state.clients.find(c => (c.phone && c.phone === phone) || c.name.toLowerCase() === name.toLowerCase());
-      if (!client) {
-        client = { id: 'cli-' + Date.now(), name, phone, birthDate, cpf };
-        state.clients.unshift(client);
+      let cli = state.clients.find(c => (c.phone || '').replace(/\D/g, '') === phone.replace(/\D/g, '') && phone.replace(/\D/g, '').length >= 8);
+      if (!cli) {
+        cli = { id: 'cli-' + Date.now(), name, phone, birthDate, cpf };
+        state.clients.unshift(cli);
       } else {
-        client.name = name;
-        if (birthDate) client.birthDate = birthDate;
-        if (cpf) client.cpf = cpf;
+        cli.name = name;
+        if (birthDate) cli.birthDate = birthDate;
+        if (cpf) cli.cpf = cpf;
       }
 
-      const newApt = {
+      const mins = getAppointmentDurationMinutes(state.cpServiceIds);
+      const blocks = getBlocksNeeded(mins);
+      const endT = calcEndTime(state.cpTime, blocks);
+
+      const apt = {
         id: 'apt-' + Date.now(),
         date: state.cpDate,
         time: state.cpTime,
         barber: state.cpBarber,
-        clientId: client.id,
+        clientId: cli.id,
         serviceIds: [...state.cpServiceIds],
         origin: 'Link Cliente',
         status: 'Confirmado'
       };
-      state.appointments.push(newApt);
 
-      saveAll(true);
-      if (state.cloudConnected && sbClient) {
-        await syncToSupabase(true);
-      }
+      state.appointments.push(apt);
+      saveAll();
 
-      const mins = getAppointmentDurationMinutes(newApt.serviceIds);
-      const blocks = getBlocksNeeded(mins);
-      const endT = calcEndTime(newApt.time, blocks);
-      const srvNames = newApt.serviceIds.map(id => {
+      const srvNames = state.cpServiceIds.map(id => {
         const s = state.services.find(x => x.id === id);
         return s ? s.name : '';
       }).filter(Boolean).join(' + ');
 
+      document.getElementById('cp-booking-card').classList.add('hidden');
+      document.getElementById('cp-success-card').classList.remove('hidden');
       document.getElementById('cp-success-summary').innerHTML = `
         <p><strong>👤 Cliente:</strong> ${escapeHTML(name)}</p>
         <p><strong>✂ Serviços:</strong> ${escapeHTML(srvNames)} (${mins} min)</p>
-        <p><strong>💈 Barbeiro:</strong> ${escapeHTML(newApt.barber)}</p>
-        <p><strong>📅 Data/Hora:</strong> ${formatDateBR(newApt.date)} das ${newApt.time} às ${endT}</p>
+        <p><strong>💈 Barbeiro:</strong> ${escapeHTML(state.cpBarber)}</p>
+        <p><strong>📅 Data/Hora:</strong> ${formatDateBR(state.cpDate)} das ${state.cpTime} às ${endT}</p>
       `;
 
-      const wppMsg = encodeURIComponent(`Olá! Acabei de agendar na ${state.brandCfg.name}:\n👤 ${name}\n✂ ${srvNames}\n💈 Barbeiro: ${newApt.barber}\n📅 ${formatDateBR(newApt.date)} às ${newApt.time}`);
-      document.getElementById('cp-wpp-confirm-link').href = `https://wa.me/${state.shopWhatsapp || '5592999990000'}?text=${wppMsg}`;
+      const wppMsg = `Olá! Acabei de agendar na *${state.brandCfg.name || "Barbearia dos Top's"}*:\n👤 ${name}\n✂ ${srvNames}\n💈 Barbeiro: ${state.cpBarber}\n📅 ${formatDateBR(state.cpDate)} às ${state.cpTime}`;
+      const shopDigits = (state.shopWhatsapp || '5592999990000').replace(/\D/g, '');
+      document.getElementById('cp-wpp-confirm-link').href = `https://wa.me/${shopDigits}?text=${encodeURIComponent(wppMsg)}`;
 
-      document.getElementById('cp-booking-card').classList.add('hidden');
-      document.getElementById('cp-success-card').classList.remove('hidden');
       showToast('Horário reservado com sucesso!', 'success');
     }
 
     function resetClientPortal() {
       state.cpServiceIds = [];
       state.cpTime = '';
-      document.getElementById('cp-booking-card').classList.remove('hidden');
+      document.getElementById('cp-name').value = '';
+      document.getElementById('cp-phone').value = '';
+      document.getElementById('cp-birth').value = '';
+      document.getElementById('cp-cpf').value = '';
       document.getElementById('cp-success-card').classList.add('hidden');
+      document.getElementById('cp-booking-card').classList.remove('hidden');
       renderClientPortal();
     }
 
     // =========================================================================
-    // 16. MODAIS & TOASTS
+    // 16. MODAIS DE CONFIRMAÇÃO, TOASTS & INICIALIZAÇÃO
     // =========================================================================
     function openConfirmModal(title, message, onConfirm) {
       document.getElementById('confirm-title').textContent = title;
@@ -3509,6 +3794,11 @@ alter table sales disable row level security;</pre>
       const modal = document.getElementById('modal-confirm');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        const cb = confirmCallback;
+        closeConfirmModal();
+        if (cb) cb();
+      };
     }
 
     function closeConfirmModal() {
@@ -3518,21 +3808,15 @@ alter table sales disable row level security;</pre>
       modal.classList.remove('flex');
     }
 
-    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
-      const fn = confirmCallback;
-      closeConfirmModal();
-      if (typeof fn === 'function') fn();
-    });
-
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
       const colors = {
         success: 'bg-emerald-600 text-white border-emerald-400',
         error: 'bg-rose-600 text-white border-rose-400',
-        info: 'bg-zinc-800 text-zinc-100 border-zinc-600'
+        info: 'bg-zinc-900 text-zinc-100 border-amber-500/50'
       };
       const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold transition-all ${colors[type] || colors.info}`;
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-semibold shadow-2xl transition-all ${colors[type] || colors.info}`;
       el.textContent = msg;
       container.appendChild(el);
       setTimeout(() => {
@@ -3541,17 +3825,16 @@ alter table sales disable row level security;</pre>
       }, 3200);
     }
 
-    // =========================================================================
-    // 17. INICIALIZAÇÃO GERAL
-    // =========================================================================
     function refreshAllViews() {
+      applyBrandUI();
+      applyThemeUI();
       populateBarberSelects();
       populatePdvClientsSelect();
       updateBadges();
       setCatalogFilter(state.catalogFilter);
-      setFiscalMode(state.fiscalMode);
-      selectPayment(state.selectedPayment);
       renderCart();
+      selectPayment(state.selectedPayment);
+      setFiscalMode(state.fiscalMode);
       if (state.activeTab === 'agenda') renderAgenda();
       if (state.activeTab === 'clientes') renderClients();
       if (state.activeTab === 'servicos') renderServicesTable();
@@ -3561,29 +3844,29 @@ alter table sales disable row level security;</pre>
 
     window.onload = async function () {
       loadAll();
-      applyThemeUI();
       applyBrandUI();
+      applyThemeUI();
 
       const headerDate = document.getElementById('header-date');
       if (headerDate) {
         headerDate.textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
       }
 
-      const params = new URLSearchParams(window.location.search);
-      const isClientUrl = params.get('modo') === 'cliente';
+      resetWppChat();
 
-      if (isClientUrl) {
-        isClientPreviewFromAdmin = false;
+      const params = new URLSearchParams(window.location.search);
+      const modoCliente = params.get('modo') === 'cliente';
+
+      await initSupabaseConnection(true);
+
+      if (modoCliente) {
         openClientPortalView();
-      } else if (!isAdminUnlocked()) {
-        showLockScreen();
-      } else {
+      } else if (isAdminUnlocked()) {
         unlockAdminPanel();
         switchTab('pdv');
+      } else {
+        showLockScreen();
       }
-
-      // Conecta automaticamente ao Supabase em segundo plano e carrega PIN/configurações da nuvem
-      await initSupabaseConnection(true);
     };
   </script>
 </body>
