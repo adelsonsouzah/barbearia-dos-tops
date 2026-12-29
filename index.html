@@ -768,7 +768,7 @@
             </div>
           </div>
           <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
-            <p class="text-[11px] text-zinc-400">Link direto para o cliente (GitHub Pages):</p>
+            <p class="text-[11px] text-zinc-400">Link direto para o cliente (Site Oficial):</p>
             <p id="cfg-client-link-preview" class="text-[11px] font-mono text-emerald-300 break-all"></p>
             <div class="flex flex-wrap gap-2 pt-1">
               <button type="button" onclick="copyClientBookingLink()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">📋 Copiar Link</button>
@@ -1219,8 +1219,8 @@ alter table sales disable row level security;</pre>
     };
 
     const SESSION_UNLOCK_KEY = 'barberpdv_v4_unlocked';
-    const DEFAULT_LOGO_URL = 'https://adelsonsouzah.github.io/barbearia-dos-tops/logo.png';
-    const GITHUB_PAGES_CLIENT_URL = 'https://adelsonsouzah.github.io/barbearia-dos-tops/?modo=cliente';
+    const DEFAULT_LOGO_URL = 'https://barbearia-dos-tops.netlify.app/logo.png';
+    const DEFAULT_CLIENT_URL = 'https://barbearia-dos-tops.netlify.app/?modo=cliente';
 
     // Conexão padrão pré-configurada da Barbearia dos Top's (Publishable Key é pública por design)
     const DEFAULT_SUPABASE_CFG = {
@@ -3338,12 +3338,14 @@ alter table sales disable row level security;</pre>
     function getClientBookingUrl() {
       try {
         const u = new URL(window.location.href);
-        if ((u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('github.io')) {
+        const isPublicSite = (u.protocol === 'http:' || u.protocol === 'https:') &&
+          (u.hostname.includes('netlify.app') || u.hostname.includes('github.io') || (!u.hostname.includes('localhost') && !u.hostname.includes('googleusercontent') && !u.hostname.includes('127.0.0.1')));
+        if (isPublicSite) {
           u.searchParams.set('modo', 'cliente');
           return u.toString();
         }
       } catch (e) {}
-      return GITHUB_PAGES_CLIENT_URL;
+      return DEFAULT_CLIENT_URL;
     }
 
     function copyClientBookingLink() {
