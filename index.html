@@ -3056,7 +3056,12 @@ alter table sales disable row level security;</pre>
         if (idx !== -1) {
           const oldName = state.barbers[idx].name;
           state.barbers[idx] = { id: editId, name, schedule };
-          // Atualiza referências na agenda local
+          // Atualiza referências na agenda e nos agendamentos já salvos
+          if (oldName !== name) {
+            state.appointments.forEach(a => {
+              if (a.barber === oldName) a.barber = name;
+            });
+          }
           if (state.agendaBarber === oldName) state.agendaBarber = name;
           if (state.cpBarber === oldName) state.cpBarber = name;
         }
