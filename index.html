@@ -678,8 +678,8 @@
             <input type="text" id="cfg-brand-subtitle" placeholder="Manaus/AM • NFS-e Nacional, Grade &amp; WhatsApp IA" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
           </div>
           <div class="md:col-span-4">
-            <label for="cfg-brand-logo-url" class="block text-xs text-zinc-400 mb-1">URL do Logotipo (GitHub Pages)</label>
-            <input type="text" id="cfg-brand-logo-url" placeholder="https://adelsonsouzah.github.io/barbearia-dos-tops/logo.png" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            <label for="cfg-brand-logo-url" class="block text-xs text-zinc-400 mb-1">URL do Logotipo (Netlify / GitHub)</label>
+            <input type="text" id="cfg-brand-logo-url" placeholder="https://barbearia-dos-tops.netlify.app/logo.png" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
           </div>
 
           <div class="md:col-span-7 flex flex-wrap items-center gap-2">
@@ -691,7 +691,7 @@
               Usar Emblema Padrão
             </button>
             <button type="button" onclick="useGithubLogo()" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold border border-amber-500/30 transition">
-              🔗 Usar Logo do GitHub
+              🔗 Usar Logo Oficial Online
             </button>
             <span id="cfg-logo-status" class="text-[11px] text-zinc-400"></span>
           </div>
@@ -704,26 +704,26 @@
         </form>
       </div>
 
-      <!-- SEGURANÇA: SENHA / PIN DO ADMINISTRADOR -->
+      <!-- SEGURANÇA: SENHA / PIN DO ADMINISTRADOR (SINCRONIZADA NA NUVEM) -->
       <div class="bg-zinc-900/90 border border-rose-500/30 rounded-2xl p-5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-zinc-100">🔐 Segurança do Painel Administrativo (PIN de Acesso)</h2>
-            <p class="text-xs text-zinc-400">Impede que clientes acessem seu caixa, faturamento ou lista de CPFs caso apaguem o <code class="text-amber-400">?modo=cliente</code> do link.</p>
+            <h2 class="text-base font-bold text-zinc-100">🔐 Segurança do Painel Administrativo (PIN na Nuvem)</h2>
+            <p class="text-xs text-zinc-400">A senha fica salva criptografada no seu Supabase — ao alterar aqui, passa a valer em <strong>qualquer celular ou computador</strong> que tentar abrir o painel.</p>
           </div>
-          <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 self-start">✓ Proteção Ativa</span>
+          <span id="cfg-pin-cloud-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 self-start">✓ Proteção Ativa</span>
         </div>
         <form onsubmit="saveAdminPin(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
           <div class="sm:col-span-4">
             <label for="cfg-admin-pin" class="block text-xs text-zinc-400 mb-1">Nova Senha / PIN do Administrador *</label>
-            <input type="password" id="cfg-admin-pin" required minlength="4" maxlength="12" placeholder="Ex: 1234 ou sua senha" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            <input type="password" id="cfg-admin-pin" required minlength="4" maxlength="20" placeholder="Ex: sua senha secreta" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
           </div>
           <div class="sm:col-span-4">
             <label for="cfg-admin-pin-confirm" class="block text-xs text-zinc-400 mb-1">Confirmar Nova Senha *</label>
-            <input type="password" id="cfg-admin-pin-confirm" required minlength="4" maxlength="12" placeholder="Repita a senha" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            <input type="password" id="cfg-admin-pin-confirm" required minlength="4" maxlength="20" placeholder="Repita a senha" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
           </div>
           <div class="sm:col-span-4 flex gap-2">
-            <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">Alterar Senha</button>
+            <button type="submit" id="btn-save-pin" class="flex-1 py-2 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">Alterar Senha</button>
             <button type="button" onclick="lockAdminPanel()" class="py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold text-xs transition">🔒 Bloquear Agora</button>
           </div>
         </form>
@@ -819,6 +819,11 @@
               </button>
             </div>
             <pre id="supabase-sql-code" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-[11px] text-emerald-300 overflow-x-auto max-h-52 leading-relaxed font-mono">-- Tabelas da Barbearia dos Top's no Supabase
+create table if not exists app_settings (
+  key text primary key,
+  value jsonb not null
+);
+
 create table if not exists barbers (
   id text primary key,
   name text not null,
@@ -870,6 +875,7 @@ create table if not exists sales (
 );
 
 -- Permissões iniciais
+alter table app_settings disable row level security;
 alter table barbers disable row level security;
 alter table services disable row level security;
 alter table clients disable row level security;
@@ -959,7 +965,7 @@ alter table sales disable row level security;</pre>
           <input type="password" id="lock-pin-input" required autocomplete="current-password" placeholder="••••" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-4 py-3 text-center text-lg font-bold tracking-widest text-zinc-100 focus:outline-none focus:border-amber-500" />
         </div>
         <p id="lock-error-msg" class="hidden text-xs text-rose-400 text-center font-semibold">Senha incorreta. Tente novamente.</p>
-        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition">
+        <button type="submit" id="lock-submit-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition">
           🔓 Entrar no Painel
         </button>
       </form>
@@ -1215,7 +1221,7 @@ alter table sales disable row level security;</pre>
       BARBERS: 'barberpdv_v4_barbers',
       SHOP_WPP: 'barberpdv_v4_shop_wpp',
       THEME: 'barberpdv_v4_theme',
-      ADMIN_PIN: 'barberpdv_v4_admin_pin'
+      ADMIN_PIN_HASH: 'barberpdv_v4_admin_pin_hash'
     };
 
     const SESSION_UNLOCK_KEY = 'barberpdv_v4_unlocked';
@@ -1265,6 +1271,19 @@ alter table sales disable row level security;</pre>
         <text x="50" y="80" text-anchor="middle" fill="#facc15" font-size="10" font-weight="800" font-family="Inter, sans-serif">✂ BARBER ✂</text>
       </svg>
     `;
+
+    // Criptografia SHA-256 para o PIN do Administrador
+    async function hashPin(pin) {
+      const text = 'barbearia-dos-tops::' + String(pin || '');
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return 'sha256:' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Fallback determinístico caso abra via file:// sem WebCrypto
+      let h = 5381;
+      for (let i = 0; i < text.length; i++) h = ((h << 5) + h) ^ text.charCodeAt(i);
+      return 'h32:' + (h >>> 0).toString(16);
+    }
 
     function getDateOffsetISO(offsetDays = 0) {
       const d = new Date();
@@ -1357,6 +1376,7 @@ alter table sales disable row level security;</pre>
     let confirmCallback = null;
     let isClientPortalMode = false;
     let isClientPreviewFromAdmin = false;
+    let cloudPinLoaded = false;
 
     let state = {
       activeTab: 'pdv',
@@ -1397,7 +1417,7 @@ alter table sales disable row level security;</pre>
         logoData: ''
       },
       theme: 'dark',
-      adminPin: '1234',
+      adminPinHash: '',
       // Estado do Portal do Cliente
       cpServiceIds: [],
       cpBarber: 'Rolimar',
@@ -1448,7 +1468,7 @@ alter table sales disable row level security;</pre>
         state.commissionRate = parseFloat(localStorage.getItem(KEYS.COMMISSION) || '40') || 40;
         state.prepMargin = localStorage.getItem(KEYS.PREP_MARGIN) === 'true';
         state.theme = localStorage.getItem(KEYS.THEME) || 'dark';
-        state.adminPin = localStorage.getItem(KEYS.ADMIN_PIN) || '1234';
+        state.adminPinHash = localStorage.getItem(KEYS.ADMIN_PIN_HASH) || '';
 
         if (!state.barbers.some(x => x.name === state.agendaBarber)) {
           state.agendaBarber = state.barbers[0].name;
@@ -1478,7 +1498,7 @@ alter table sales disable row level security;</pre>
         localStorage.setItem(KEYS.COMMISSION, String(state.commissionRate));
         localStorage.setItem(KEYS.PREP_MARGIN, String(state.prepMargin));
         localStorage.setItem(KEYS.THEME, state.theme);
-        localStorage.setItem(KEYS.ADMIN_PIN, state.adminPin);
+        if (state.adminPinHash) localStorage.setItem(KEYS.ADMIN_PIN_HASH, state.adminPinHash);
       } catch (err) {
         console.error('Erro ao salvar localStorage:', err);
       }
@@ -1488,9 +1508,9 @@ alter table sales disable row level security;</pre>
     }
 
     // =========================================================================
-    // 4. IDENTIDADE VISUAL, TEMA & SEGURANÇA (PIN)
+    // 4. IDENTIDADE VISUAL, TEMA & SEGURANÇA (PIN NA NUVEM)
     // =========================================================================
-    function getActiveLogoHTML(fallbackText = 'T') {
+    function getActiveLogoHTML() {
       const src = state.brandCfg.logoData || state.brandCfg.logoUrl || '';
       if (src) {
         return `<img src="${escapeHTML(src)}" alt="Logo" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML=\`${DEFAULT_EMBLEM_SVG.replace(/"/g, '&quot;')}\`" />`;
@@ -1526,7 +1546,6 @@ alter table sales disable row level security;</pre>
       const wppBot = document.getElementById('wpp-bot-name');
       if (wppBot) wppBot.textContent = `${name} • Bot IA`;
 
-      // Preenche inputs da aba Config
       const inpName = document.getElementById('cfg-brand-name');
       if (inpName) inpName.value = name;
       const inpSub = document.getElementById('cfg-brand-subtitle');
@@ -1537,11 +1556,21 @@ alter table sales disable row level security;</pre>
       if (statusEl) {
         statusEl.textContent = state.brandCfg.logoData
           ? '✓ Logo enviada do dispositivo'
-          : (state.brandCfg.logoUrl ? '✓ Usando URL do logotipo (GitHub)' : 'Usando emblema padrão');
+          : (state.brandCfg.logoUrl ? '✓ Usando URL do logotipo online' : 'Usando emblema padrão');
       }
     }
 
-    function saveBrandConfig(e) {
+    async function saveAppSettingCloud(key, value) {
+      if (!sbClient || !state.cloudConnected) return false;
+      try {
+        const { error } = await sbClient.from('app_settings').upsert({ key, value });
+        return !error;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function saveBrandConfig(e) {
       e.preventDefault();
       state.brandCfg.name = document.getElementById('cfg-brand-name').value.trim() || "Barbearia dos Top's";
       state.brandCfg.subtitle = document.getElementById('cfg-brand-subtitle').value.trim();
@@ -1552,7 +1581,12 @@ alter table sales disable row level security;</pre>
       }
       saveAll(true);
       applyBrandUI();
-      showToast('Identidade visual atualizada!', 'success');
+      await saveAppSettingCloud('brand_cfg', {
+        name: state.brandCfg.name,
+        subtitle: state.brandCfg.subtitle,
+        logoUrl: state.brandCfg.logoUrl
+      });
+      showToast('Identidade visual salva!', 'success');
     }
 
     function handleLogoUpload(e) {
@@ -1577,6 +1611,7 @@ alter table sales disable row level security;</pre>
       state.brandCfg.logoUrl = '';
       saveAll(true);
       applyBrandUI();
+      saveAppSettingCloud('brand_cfg', { name: state.brandCfg.name, subtitle: state.brandCfg.subtitle, logoUrl: '' });
       showToast('Emblema padrão restaurado.', 'info');
     }
 
@@ -1585,7 +1620,8 @@ alter table sales disable row level security;</pre>
       state.brandCfg.logoUrl = DEFAULT_LOGO_URL;
       saveAll(true);
       applyBrandUI();
-      showToast('Logo oficial do GitHub ativada!', 'success');
+      saveAppSettingCloud('brand_cfg', { name: state.brandCfg.name, subtitle: state.brandCfg.subtitle, logoUrl: DEFAULT_LOGO_URL });
+      showToast('Logo oficial online ativada!', 'success');
     }
 
     function applyThemeUI() {
@@ -1614,7 +1650,7 @@ alter table sales disable row level security;</pre>
       setTheme(state.theme === 'dark' ? 'light' : 'dark');
     }
 
-    // Segurança PIN
+    // Segurança PIN (com verificação na nuvem)
     function isAdminUnlocked() {
       return sessionStorage.getItem(SESSION_UNLOCK_KEY) === 'true';
     }
@@ -1648,20 +1684,54 @@ alter table sales disable row level security;</pre>
       showToast('Painel bloqueado com segurança.', 'info');
     }
 
-    function handleAdminLogin(e) {
+    async function fetchCloudPinIfNeeded() {
+      if (cloudPinLoaded) return;
+      if (!sbClient && window.supabase && state.supabaseCfg.url && state.supabaseCfg.key) {
+        sbClient = window.supabase.createClient(state.supabaseCfg.url, state.supabaseCfg.key);
+      }
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.from('app_settings').select('value').eq('key', 'admin_pin_hash').maybeSingle();
+        if (!error && data && data.value && data.value.hash) {
+          state.adminPinHash = data.value.hash;
+          localStorage.setItem(KEYS.ADMIN_PIN_HASH, state.adminPinHash);
+          cloudPinLoaded = true;
+        }
+      } catch (e) {}
+    }
+
+    async function handleAdminLogin(e) {
       e.preventDefault();
+      const btn = document.getElementById('lock-submit-btn');
+      const errEl = document.getElementById('lock-error-msg');
       const entered = document.getElementById('lock-pin-input').value.trim();
-      if (entered === state.adminPin) {
-        unlockAdminPanel();
-        showToast('Bem-vindo ao painel administrativo!', 'success');
-      } else {
-        document.getElementById('lock-error-msg').classList.remove('hidden');
-        document.getElementById('lock-pin-input').value = '';
-        document.getElementById('lock-pin-input').focus();
+      if (!entered) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+      errEl.classList.add('hidden');
+
+      try {
+        await fetchCloudPinIfNeeded();
+        const enteredHash = await hashPin(entered);
+        const defaultHash = await hashPin('1234');
+        const expectedHash = state.adminPinHash || defaultHash;
+
+        if (enteredHash === expectedHash) {
+          unlockAdminPanel();
+          showToast('Bem-vindo ao painel administrativo!', 'success');
+        } else {
+          errEl.classList.remove('hidden');
+          document.getElementById('lock-pin-input').value = '';
+          document.getElementById('lock-pin-input').focus();
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔓 Entrar no Painel';
       }
     }
 
-    function saveAdminPin(e) {
+    async function saveAdminPin(e) {
       e.preventDefault();
       const p1 = document.getElementById('cfg-admin-pin').value.trim();
       const p2 = document.getElementById('cfg-admin-pin-confirm').value.trim();
@@ -1673,11 +1743,30 @@ alter table sales disable row level security;</pre>
         showToast('As senhas não conferem.', 'error');
         return;
       }
-      state.adminPin = p1;
-      saveAll(true);
-      document.getElementById('cfg-admin-pin').value = '';
-      document.getElementById('cfg-admin-pin-confirm').value = '';
-      showToast('Senha do administrador atualizada!', 'success');
+
+      const btn = document.getElementById('btn-save-pin');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+
+      try {
+        const newHash = await hashPin(p1);
+        state.adminPinHash = newHash;
+        cloudPinLoaded = true;
+        saveAll(true);
+
+        const savedCloud = await saveAppSettingCloud('admin_pin_hash', { hash: newHash });
+        document.getElementById('cfg-admin-pin').value = '';
+        document.getElementById('cfg-admin-pin-confirm').value = '';
+
+        if (savedCloud) {
+          showToast('Senha salva na nuvem! Já vale para qualquer aparelho.', 'success');
+        } else {
+          showToast('Senha salva localmente. Rode o SQL de app_settings no Supabase para valer em todos os aparelhos.', 'info');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Alterar Senha';
+      }
     }
 
     function goToClientPortalFromLock() {
@@ -2193,13 +2282,11 @@ alter table sales disable row level security;</pre>
       const toggleEl = document.getElementById('toggle-prep-margin');
       if (toggleEl) toggleEl.checked = state.prepMargin;
 
-      // Barra de barbeiros
       document.getElementById('agenda-barbers-bar').innerHTML = state.barbers.map(b => {
         const active = b.name === state.agendaBarber;
         return `<button onclick="selectAgendaBarber('${escapeHTML(b.name)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'}">✂ ${escapeHTML(b.name)}</button>`;
       }).join('');
 
-      // Barra de 5 dias
       const days = [0, 1, 2, 3, 4].map(i => getDateOffsetISO(i));
       document.getElementById('agenda-days-bar').innerHTML = days.map((iso, idx) => {
         const active = iso === state.agendaDate;
@@ -2216,7 +2303,6 @@ alter table sales disable row level security;</pre>
       document.getElementById('agenda-grid-title').textContent = `Grade de ${state.agendaBarber} — ${formatDateBR(state.agendaDate)}`;
       document.getElementById('agenda-barber-schedule').textContent = barberObj ? barberObj.schedule : '';
 
-      // Grade de horários
       const occupiedMap = buildOccupiedMap(state.agendaDate, state.agendaBarber);
       document.getElementById('agenda-slots-grid').innerHTML = TIME_SLOTS.map(slot => {
         const occ = occupiedMap[slot];
@@ -2263,7 +2349,6 @@ alter table sales disable row level security;</pre>
         }
       }).join('');
 
-      // Lista de agendamentos do dia
       const dayApts = state.appointments
         .filter(a => a.date === state.agendaDate && a.status !== 'Cancelado')
         .sort((a, b) => a.time.localeCompare(b.time));
@@ -2337,7 +2422,6 @@ alter table sales disable row level security;</pre>
       });
     }
 
-    // Modal Novo Agendamento Rápido
     function openQuickBookModal(dateISO, preTime, preBarber) {
       const days = [0, 1, 2, 3, 4].map(i => getDateOffsetISO(i));
       const dateSel = document.getElementById('qb-date');
@@ -2485,7 +2569,7 @@ alter table sales disable row level security;</pre>
       }).join('');
     }
 
-    function saveCampaignConfig(e) {
+    async function saveCampaignConfig(e) {
       e.preventDefault();
       state.campaign = {
         leadDays: parseInt(document.getElementById('camp-lead-days').value, 10) || 0,
@@ -2493,6 +2577,7 @@ alter table sales disable row level security;</pre>
         template: document.getElementById('camp-template').value.trim() || DEFAULT_CAMPAIGN.template
       };
       saveAll(true);
+      await saveAppSettingCloud('campaign', state.campaign);
       renderClients();
       populatePdvClientsSelect();
       updateBadges();
@@ -2871,7 +2956,6 @@ alter table sales disable row level security;</pre>
       document.getElementById('kpi-ticket').textContent = formatBRL(ticket);
       document.getElementById('kpi-atendimentos').textContent = qtd;
 
-      // Resumo por forma de pagamento
       const methods = ['PIX', 'Cartão de Crédito', 'Cartão de Débito', 'Dinheiro'];
       const payEl = document.getElementById('payment-summary-list');
       payEl.innerHTML = methods.map(m => {
@@ -2890,7 +2974,6 @@ alter table sales disable row level security;</pre>
         `;
       }).join('');
 
-      // Conferência fiscal
       const rastreavel = state.sales.filter(v => v.paymentMethod !== 'Dinheiro').reduce((s, v) => s + Number(v.total || 0), 0);
       const dinheiro = state.sales.filter(v => v.paymentMethod === 'Dinheiro').reduce((s, v) => s + Number(v.total || 0), 0);
       const comCpf = state.sales.filter(v => v.fiscalMode === 'com_cpf').length;
@@ -2899,7 +2982,6 @@ alter table sales disable row level security;</pre>
       document.getElementById('fiscal-dinheiro').textContent = formatBRL(dinheiro);
       document.getElementById('fiscal-nfse-resumo').textContent = `${comCpf} com CPF • ${semCpf} sem CPF`;
 
-      // Comissão e tempo por barbeiro
       document.getElementById('barber-summary-list').innerHTML = state.barbers.map(b => {
         const bSales = state.sales.filter(v => v.barber === b.name);
         const bTotal = bSales.reduce((s, v) => s + Number(v.total || 0), 0);
@@ -2915,7 +2997,6 @@ alter table sales disable row level security;</pre>
         `;
       }).join('');
 
-      // Tabela de vendas
       const tbody = document.getElementById('sales-table-body');
       if (!state.sales.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-zinc-500">Nenhuma venda registrada ainda.</td></tr>`;
@@ -3056,7 +3137,6 @@ alter table sales disable row level security;</pre>
         if (idx !== -1) {
           const oldName = state.barbers[idx].name;
           state.barbers[idx] = { id: editId, name, schedule };
-          // Atualiza referências na agenda e nos agendamentos já salvos
           if (oldName !== name) {
             state.appointments.forEach(a => {
               if (a.barber === oldName) a.barber = name;
@@ -3114,13 +3194,14 @@ alter table sales disable row level security;</pre>
       });
     }
 
-    function saveShopWhatsapp() {
+    async function saveShopWhatsapp() {
       state.shopWhatsapp = document.getElementById('cfg-shop-wpp').value.replace(/\D/g, '') || '5592999990000';
       saveAll(true);
+      await saveAppSettingCloud('shop_wpp', { phone: state.shopWhatsapp });
       showToast('WhatsApp da barbearia salvo!', 'success');
     }
 
-    function saveFiscalConfig(e) {
+    async function saveFiscalConfig(e) {
       e.preventDefault();
       state.fiscalCfg = {
         razao: document.getElementById('cfg-razao').value.trim() || '29.767.211 ROLIMAR GOMES DIAS',
@@ -3131,6 +3212,7 @@ alter table sales disable row level security;</pre>
         endpoint: document.getElementById('cfg-fiscal-endpoint').value.trim()
       };
       saveAll(true);
+      await saveAppSettingCloud('fiscal_cfg', state.fiscalCfg);
       showToast('Configuração fiscal (ME - Manaus/AM) salva!', 'success');
     }
 
@@ -3227,13 +3309,33 @@ alter table sales disable row level security;</pre>
     async function syncFromSupabase(silent = true) {
       if (!sbClient) return;
       try {
-        const [barRes, srvRes, cliRes, aptRes, salRes] = await Promise.all([
+        const [setRes, barRes, srvRes, cliRes, aptRes, salRes] = await Promise.all([
+          sbClient.from('app_settings').select('*'),
           sbClient.from('barbers').select('*'),
           sbClient.from('services').select('*'),
           sbClient.from('clients').select('*'),
           sbClient.from('appointments').select('*'),
           sbClient.from('sales').select('*').order('created_at', { ascending: false })
         ]);
+
+        // Configurações globais na nuvem (Senha PIN, Marca, WhatsApp, Campanha, Fiscal)
+        if (setRes && !setRes.error && Array.isArray(setRes.data)) {
+          setRes.data.forEach(row => {
+            if (row.key === 'admin_pin_hash' && row.value && row.value.hash) {
+              state.adminPinHash = row.value.hash;
+              cloudPinLoaded = true;
+            } else if (row.key === 'brand_cfg' && row.value) {
+              state.brandCfg = { ...state.brandCfg, ...row.value };
+              applyBrandUI();
+            } else if (row.key === 'shop_wpp' && row.value && row.value.phone) {
+              state.shopWhatsapp = row.value.phone;
+            } else if (row.key === 'campaign' && row.value) {
+              state.campaign = { ...state.campaign, ...row.value };
+            } else if (row.key === 'fiscal_cfg' && row.value) {
+              state.fiscalCfg = { ...state.fiscalCfg, ...row.value };
+            }
+          });
+        }
 
         const isEmptyCloud = (!srvRes.data || !srvRes.data.length) && (!cliRes.data || !cliRes.data.length);
         if (isEmptyCloud) {
@@ -3630,7 +3732,7 @@ alter table sales disable row level security;</pre>
         switchTab('pdv');
       }
 
-      // Conecta automaticamente ao Supabase em segundo plano
+      // Conecta automaticamente ao Supabase em segundo plano e carrega PIN/configurações da nuvem
       await initSupabaseConnection(true);
     };
   </script>
