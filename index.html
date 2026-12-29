@@ -67,9 +67,20 @@
     html:not(.dark) .text-amber-200 { color: #b45309 !important; }
     html:not(.dark) .text-emerald-300,
     html:not(.dark) .text-emerald-400 { color: #047857 !important; }
+    html:not(.dark) .text-emerald-400\/80 { color: #065f46 !important; }
     html:not(.dark) .text-sky-300,
     html:not(.dark) .text-sky-400 { color: #0369a1 !important; }
-    html:not(.dark) .text-rose-300 { color: #be123c !important; }
+    html:not(.dark) .text-rose-300,
+    html:not(.dark) .text-rose-300\/60,
+    html:not(.dark) .text-rose-400\/80 { color: #be123c !important; }
+    html:not(.dark) .bg-emerald-950\/30 { background-color: #ecfdf5 !important; }
+    html:not(.dark) .hover\:bg-emerald-900\/40:hover { background-color: #d1fae5 !important; }
+    html:not(.dark) .border-emerald-500\/30 { border-color: #34d399 !important; }
+    html:not(.dark) .bg-emerald-500\/20 { background-color: #a7f3d0 !important; color: #065f46 !important; }
+    html:not(.dark) .bg-rose-950\/30 { background-color: #fff1f2 !important; }
+    html:not(.dark) .border-rose-500\/25 { border-color: #fda4af !important; }
+    html:not(.dark) .bg-amber-500\/15 { background-color: #fef3c7 !important; }
+    html:not(.dark) .bg-amber-500\/25 { background-color: #fde68a !important; }
     html:not(.dark) .from-emerald-950\/60 { --tw-gradient-from: #ecfdf5 !important; --tw-gradient-via: #ffffff !important; --tw-gradient-to: #fffbeb !important; }
     html:not(.dark) pre#supabase-sql-code { background-color: #18181b !important; color: #6ee7b7 !important; }
     html:not(.dark) input,
@@ -278,6 +289,15 @@
                 <span class="text-zinc-400">Troco:</span>
                 <span id="display-troco" class="font-bold text-emerald-400">R$ 0,00</span>
               </div>
+              <div class="pt-2 border-t border-zinc-800">
+                <label class="flex items-start gap-2 text-xs text-zinc-200 cursor-pointer">
+                  <input type="checkbox" id="chk-emitir-nfse-dinheiro" checked onchange="updateFinalizeButtonLabel()" class="mt-0.5 rounded bg-zinc-900 border-zinc-700 text-amber-500 focus:ring-amber-500" />
+                  <span>
+                    <strong class="block text-zinc-100">Emitir NFS-e agora</strong>
+                    <span class="text-[11px] text-zinc-400">Desmarque para registrar apenas no caixa e deixar pendente para consolidação com o contador.</span>
+                  </span>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -297,7 +317,7 @@
             </div>
           </div>
 
-          <button onclick="finalizeSale()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold text-sm shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">
+          <button id="btn-finalize-sale" onclick="finalizeSale()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold text-sm shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">
             ✓ Finalizar Venda &amp; Emitir NFS-e
           </button>
         </div>
@@ -2062,8 +2082,11 @@ alter table sales disable row level security;</pre>
       document.getElementById('pdv-client-select').value = '';
       document.getElementById('input-desconto').value = '';
       document.getElementById('input-valor-recebido').value = '';
+      const chkDin = document.getElementById('chk-emitir-nfse-dinheiro');
+      if (chkDin) chkDin.checked = true;
       document.getElementById('pdv-bday-banner').classList.add('hidden');
       setFiscalMode('sem_cpf');
+      updateFinalizeButtonLabel();
       renderCart();
       updateBadges();
     }
@@ -2117,7 +2140,18 @@ alter table sales disable row level security;</pre>
       const cashBox = document.getElementById('cash-change-box');
       if (method === 'Dinheiro') cashBox.classList.remove('hidden');
       else cashBox.classList.add('hidden');
+      updateFinalizeButtonLabel();
       renderCartTotals();
+    }
+
+    function updateFinalizeButtonLabel() {
+      const btn = document.getElementById('btn-finalize-sale');
+      if (!btn) return;
+      const chk = document.getElementById('chk-emitir-nfse-dinheiro');
+      const emitNow = state.selectedPayment !== 'Dinheiro' || (chk ? chk.checked : true);
+      btn.textContent = emitNow
+        ? '✓ Finalizar Venda & Emitir NFS-e'
+        : '✓ Finalizar Venda (Sem NFS-e agora)';
     }
 
     function calculateCartTotals() {
@@ -2187,8 +2221,12 @@ alter table sales disable row level security;</pre>
         showToast('Adicione pelo menos um item à comanda.', 'error');
         return;
       }
-      const cpf = state.fiscalMode === 'com_cpf' ? document.getElementById('input-cpf').value.trim() : '';
-      if (state.fiscalMode === 'com_cpf' && cpf.replace(/\D/g, '').length < 11) {
+
+      const chkDin = document.getElementById('chk-emitir-nfse-dinheiro');
+      const emitNfseNow = state.selectedPayment !== 'Dinheiro' || (chkDin ? chkDin.checked : true);
+
+      const cpf = (emitNfseNow && state.fiscalMode === 'com_cpf') ? document.getElementById('input-cpf').value.trim() : '';
+      if (emitNfseNow && state.fiscalMode === 'com_cpf' && cpf.replace(/\D/g, '').length < 11) {
         showToast('Informe um CPF válido (11 dígitos) ou mude para "Consumidor não identificado".', 'error');
         return;
       }
@@ -2201,7 +2239,7 @@ alter table sales disable row level security;</pre>
 
       const sale = {
         id: 'sale-' + Date.now(),
-        nfseNumber: String(state.nfseSeq++).padStart(6, '0'),
+        nfseNumber: emitNfseNow ? String(state.nfseSeq++).padStart(6, '0') : '',
         createdAt: new Date().toISOString(),
         barber,
         items: state.cart.map(i => ({ ...i })),
@@ -2211,7 +2249,7 @@ alter table sales disable row level security;</pre>
         discountReason,
         total,
         paymentMethod: state.selectedPayment,
-        fiscalMode: state.fiscalMode,
+        fiscalMode: emitNfseNow ? state.fiscalMode : 'pendente_nfse',
         cpf,
         clientName
       };
@@ -2226,289 +2264,11 @@ alter table sales disable row level security;</pre>
       saveAll();
       clearCart();
       updateBadges();
-      showDanfseModal(sale);
-      showToast(`Venda concluída! NFS-e Nº ${sale.nfseNumber} emitida.`, 'success');
-    }
-
-    function showDanfseModal(sale) {
-      document.getElementById('danfse-numero').textContent = sale.nfseNumber;
-      const envBadge = document.getElementById('danfse-env-badge');
-      if (state.fiscalCfg.env === 'producao') {
-        envBadge.textContent = 'PRODUÇÃO';
-        envBadge.className = 'px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px] border border-emerald-300';
+      if (emitNfseNow) {
+        showDanfseModal(sale);
+        showToast(`Venda concluída! NFS-e Nº ${sale.nfseNumber} emitida.`, 'success');
       } else {
-        envBadge.textContent = 'HOMOLOGAÇÃO';
-        envBadge.className = 'px-2 py-0.5 bg-amber-100 text-amber-800 font-bold rounded text-[10px] border border-amber-300';
-      }
-
-      const logoBox = document.getElementById('danfse-logo-box');
-      const logoSrc = state.brandCfg.logoData || state.brandCfg.logoUrl;
-      if (logoSrc) {
-        logoBox.innerHTML = `<img src="${escapeHTML(logoSrc)}" alt="Logo" class="w-full h-full object-cover" />`;
-        logoBox.classList.remove('hidden');
-      } else {
-        logoBox.classList.add('hidden');
-      }
-
-      document.getElementById('danfse-prestador').textContent = `${state.fiscalCfg.razao || '29.767.211 ROLIMAR GOMES DIAS'} — CNPJ: ${state.fiscalCfg.cnpj || '29.767.211/0001-36'}`;
-      document.getElementById('danfse-fantasia').textContent = `Nome Fantasia: ${state.fiscalCfg.fantasia || 'BARBEARIA DOS TOPS'} • CNAE: 9602-5/01 • Item LC 116: 06.01.01`;
-      document.getElementById('danfse-im').textContent = state.fiscalCfg.im || '40700901';
-      document.getElementById('danfse-datahora').textContent = new Date(sale.createdAt).toLocaleString('pt-BR');
-
-      document.getElementById('danfse-tomador').textContent = sale.clientName || 'Consumidor não identificado';
-      document.getElementById('danfse-cpf').textContent = sale.cpf ? `CPF: ${sale.cpf}` : 'Tomador não informado (Emissor Nacional)';
-
-      document.getElementById('danfse-itens').innerHTML = sale.items.map(i => `
-        <tr>
-          <td class="py-1.5 font-medium text-zinc-900">${escapeHTML(i.name)}</td>
-          <td class="py-1.5 text-center">${i.qty}</td>
-          <td class="py-1.5 text-right font-semibold">${formatBRL(i.price * i.qty)}</td>
-        </tr>
-      `).join('');
-
-      document.getElementById('danfse-bruto').textContent = formatBRL(sale.subtotal);
-      document.getElementById('danfse-desconto-motivo').textContent = `${sale.discountReason || 'Desconto'}:`;
-      document.getElementById('danfse-desconto').textContent = `- ${formatBRL(sale.discount)}`;
-      document.getElementById('danfse-total').textContent = formatBRL(sale.total);
-      document.getElementById('danfse-barbeiro').textContent = sale.barber;
-      document.getElementById('danfse-pagamento').textContent = sale.paymentMethod;
-
-      const modal = document.getElementById('modal-danfse');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeDanfseModal() {
-      const modal = document.getElementById('modal-danfse');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    // =========================================================================
-    // 8. ABA 2: AGENDAMENTOS & GRADE (30 EM 30 MIN)
-    // =========================================================================
-    function togglePrepMargin(checked) {
-      state.prepMargin = !!checked;
-      saveAll(true);
-      renderAgenda();
-      showToast(checked ? 'Margem de +10 min de limpeza ativada.' : 'Margem de limpeza desativada.', 'info');
-    }
-
-    function selectAgendaBarber(name) {
-      state.agendaBarber = name;
-      renderAgenda();
-    }
-
-    function selectAgendaDate(iso) {
-      state.agendaDate = iso;
-      renderAgenda();
-    }
-
-    function renderAgenda() {
-      const toggleEl = document.getElementById('toggle-prep-margin');
-      if (toggleEl) toggleEl.checked = state.prepMargin;
-
-      document.getElementById('agenda-barbers-bar').innerHTML = state.barbers.map(b => {
-        const active = b.name === state.agendaBarber;
-        return `<button onclick="selectAgendaBarber('${escapeHTML(b.name)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'}">✂ ${escapeHTML(b.name)}</button>`;
-      }).join('');
-
-      const days = [0, 1, 2, 3, 4].map(i => getDateOffsetISO(i));
-      document.getElementById('agenda-days-bar').innerHTML = days.map((iso, idx) => {
-        const active = iso === state.agendaDate;
-        const [, m, d] = iso.split('-');
-        return `
-          <button onclick="selectAgendaDate('${iso}')" class="px-3 py-2 rounded-xl text-center border transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400 font-bold' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">
-            <span class="block text-xs capitalize">${formatShortDayLabel(iso, idx)}</span>
-            <span class="block text-[11px] opacity-80">${d}/${m}</span>
-          </button>
-        `;
-      }).join('');
-
-      const barberObj = state.barbers.find(b => b.name === state.agendaBarber) || state.barbers[0];
-      document.getElementById('agenda-grid-title').textContent = `Grade de ${state.agendaBarber} — ${formatDateBR(state.agendaDate)}`;
-      document.getElementById('agenda-barber-schedule').textContent = barberObj ? barberObj.schedule : '';
-
-      const barberSlots = getTimeSlotsForBarber(state.agendaBarber);
-      const occupiedMap = buildOccupiedMap(state.agendaDate, state.agendaBarber);
-      document.getElementById('agenda-slots-grid').innerHTML = barberSlots.map(slot => {
-        const occ = occupiedMap[slot];
-        if (!occ) {
-          return `
-            <button onclick="openQuickBookModal('${state.agendaDate}', '${slot}', '${escapeHTML(state.agendaBarber)}')" class="text-left bg-emerald-950/30 hover:bg-emerald-900/40 border border-emerald-500/30 rounded-xl p-3 transition">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-emerald-300">${slot}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">Livre</span>
-              </div>
-              <p class="text-[11px] text-zinc-400 mt-1.5">+ Agendar</p>
-            </button>
-          `;
-        }
-        const cli = state.clients.find(c => c.id === occ.apt.clientId);
-        const cliName = cli ? cli.name : 'Cliente';
-        const srvNames = (occ.apt.serviceIds || []).map(id => {
-          const s = state.services.find(x => x.id === id);
-          return s ? s.name : '';
-        }).filter(Boolean).join(' + ');
-
-        if (occ.isStart) {
-          return `
-            <div class="bg-amber-500/15 border border-amber-500/40 rounded-xl p-3">
-              <div class="flex items-center justify-between gap-1">
-                <span class="font-bold text-xs text-amber-300">${occ.apt.time}–${occ.endTime}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 font-bold">${occ.totalBlocks} blc</span>
-              </div>
-              <p class="text-xs font-bold text-zinc-100 mt-1 truncate">${escapeHTML(cliName)}</p>
-              <p class="text-[10px] text-zinc-300 truncate">${escapeHTML(srvNames)} (${occ.totalMinutes}m)</p>
-            </div>
-          `;
-        } else {
-          return `
-            <div class="bg-zinc-950/80 border border-dashed border-amber-500/30 rounded-xl p-3 opacity-80">
-              <div class="flex items-center justify-between gap-1">
-                <span class="font-semibold text-xs text-zinc-400">${slot}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">↳ Continuação</span>
-              </div>
-              <p class="text-xs font-medium text-zinc-300 mt-1 truncate">${escapeHTML(cliName)}</p>
-              <p class="text-[10px] text-zinc-500">Bloco ${occ.blockIndex}/${occ.totalBlocks} • até ${occ.endTime}</p>
-            </div>
-          `;
-        }
-      }).join('');
-
-      const dayApts = state.appointments
-        .filter(a => a.date === state.agendaDate && a.status !== 'Cancelado')
-        .sort((a, b) => a.time.localeCompare(b.time));
-
-      document.getElementById('agenda-list-title').textContent = `Todos os Agendamentos em ${formatDateBR(state.agendaDate)} (${dayApts.length})`;
-      const listEl = document.getElementById('agenda-list');
-      if (!dayApts.length) {
-        listEl.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-zinc-500 bg-zinc-900/60 border border-dashed border-zinc-800 rounded-2xl">Nenhum agendamento para esta data.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = dayApts.map(a => {
-        const cli = state.clients.find(c => c.id === a.clientId);
-        const mins = getAppointmentDurationMinutes(a.serviceIds);
-        const blocks = getBlocksNeeded(mins);
-        const endT = calcEndTime(a.time, blocks);
-        const eligible = isBirthdayEligible(cli);
-        const srvs = (a.serviceIds || []).map(id => {
-          const s = state.services.find(x => x.id === id);
-          return s ? `${s.name} (${s.duration}m)` : '';
-        }).filter(Boolean).join(' + ');
-        const isDone = a.status === 'Concluído';
-
-        return `
-          <div class="bg-zinc-900/90 border ${isDone ? 'border-emerald-500/30 opacity-75' : 'border-zinc-800'} rounded-2xl p-4 space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 font-bold text-xs border border-amber-500/30">${a.time}–${endT}</span>
-                <div>
-                  <p class="font-bold text-sm text-zinc-100">${escapeHTML(cli ? cli.name : 'Cliente Avulso')}</p>
-                  <p class="text-[11px] text-zinc-400">✂ ${escapeHTML(a.barber)} • ⏱ ${mins} min (reserva ${formatDuration(blocks * 30)}) • ${escapeHTML(a.origin || 'Manual')}</p>
-                </div>
-              </div>
-              <div class="flex flex-col items-end gap-1">
-                ${eligible ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">🎁 ${escapeHTML(state.campaign.rewardType)}</span>` : ''}
-                ${isDone ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">✓ Concluído</span>` : ''}
-              </div>
-            </div>
-            <p class="text-xs text-zinc-300 bg-zinc-950 px-3 py-2 rounded-xl border border-zinc-800">${escapeHTML(srvs || 'Serviço padrão')}</p>
-            <div class="flex items-center justify-between gap-2 pt-1">
-              ${!isDone ? `<button onclick="sendAppointmentToPdv('${a.id}')" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">Enviar para o Caixa →</button>` : `<span class="text-xs text-emerald-400 font-semibold">Atendimento já finalizado no caixa</span>`}
-              ${!isDone ? `<button onclick="cancelAppointment('${a.id}')" class="py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition">Cancelar</button>` : ''}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function sendAppointmentToPdv(aptId) {
-      const apt = state.appointments.find(a => a.id === aptId);
-      if (!apt) return;
-      state.cart = [];
-      (apt.serviceIds || []).forEach(sid => addToCart(sid));
-      state.linkedAppointmentId = apt.id;
-      document.getElementById('select-barbeiro').value = apt.barber;
-      populatePdvClientsSelect();
-      document.getElementById('pdv-client-select').value = apt.clientId || '';
-      onSelectPdvClient(apt.clientId || '');
-      switchTab('pdv');
-      showToast('Agendamento carregado no Caixa!', 'success');
-    }
-
-    function cancelAppointment(aptId) {
-      openConfirmModal('Cancelar agendamento', 'Deseja cancelar este agendamento e liberar os horários na grade?', () => {
-        const apt = state.appointments.find(a => a.id === aptId);
-        if (apt) apt.status = 'Cancelado';
-        saveAll();
-        renderAgenda();
-        updateBadges();
-        showToast('Agendamento cancelado.', 'info');
-      });
-    }
-
-    function openQuickBookModal(dateISO, preTime, preBarber) {
-      const days = [0, 1, 2, 3, 4].map(i => getDateOffsetISO(i));
-      const dateSel = document.getElementById('qb-date');
-      dateSel.innerHTML = days.map((iso, idx) => `<option value="${iso}">${formatShortDayLabel(iso, idx)} (${formatDateBR(iso)})</option>`).join('');
-      dateSel.value = days.includes(dateISO) ? dateISO : days[0];
-
-      populateBarberSelects();
-      const barbSel = document.getElementById('qb-barber');
-      if (preBarber && state.barbers.some(b => b.name === preBarber)) barbSel.value = preBarber;
-
-      const cliSel = document.getElementById('qb-client');
-      cliSel.innerHTML = state.clients.map(c => `<option value="${c.id}">${escapeHTML(c.name)} (${escapeHTML(c.phone || '')})</option>`).join('');
-
-      const srvBox = document.getElementById('qb-services');
-      const onlyServices = state.services.filter(s => s.category === 'Serviço');
-      srvBox.innerHTML = onlyServices.map((s, i) => `
-        <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer p-1.5 rounded-lg hover:bg-zinc-900">
-          <input type="checkbox" name="qb-srv" value="${s.id}" ${i === 0 ? 'checked' : ''} onchange="updateQuickBookPreview()" class="rounded bg-zinc-900 border-zinc-700 text-amber-500" />
-          <span class="truncate">${escapeHTML(s.name)} <span class="text-zinc-400">(${s.duration}m)</span></span>
-        </label>
-      `).join('');
-
-      document.getElementById('qb-time').dataset.preTime = preTime || '';
-      updateQuickBookPreview();
-
-      const modal = document.getElementById('modal-quick-book');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function updateQuickBookPreview() {
-      const dateISO = document.getElementById('qb-date').value;
-      const barber = document.getElementById('qb-barber').value;
-      const checked = Array.from(document.querySelectorAll('input[name="qb-srv"]:checked')).map(el => el.value);
-      const mins = checked.length ? getAppointmentDurationMinutes(checked) : 0;
-      const blocks = checked.length ? getBlocksNeeded(mins) : 1;
-
-      const sumEl = document.getElementById('qb-duration-summary');
-      const timeSel = document.getElementById('qb-time');
-      const btnSub = document.getElementById('qb-submit-btn');
-
-      if (!checked.length) {
-        sumEl.innerHTML = `<p class="font-bold text-rose-300">Selecione pelo menos 1 serviço.</p>`;
-        timeSel.innerHTML = `<option value="">Selecione um serviço</option>`;
-        btnSub.disabled = true;
-        return;
-      }
-
-      const slots = getAvailableStartSlots(dateISO, barber, blocks);
-      document.getElementById('qb-subtitle').textContent = `${barber} • ${formatDateBR(dateISO)}`;
-      sumEl.innerHTML = `<p class="font-bold">⏱️ Tempo total: ${mins} min → reserva ${blocks} bloco(s) (${formatDuration(blocks * 30)})</p>`;
-
-      if (!slots.length) {
-        timeSel.innerHTML = `<option value="">Sem horários livres suficientes neste dia</option>`;
-        btnSub.disabled = true;
-      } else {
-        const pre = timeSel.dataset.preTime || timeSel.value;
-        timeSel.innerHTML = slots.map(t => `<option value="${t}">${t} até ${calcEndTime(t, blocks)}</option>`).join('');
-        if (slots.includes(pre)) timeSel.value = pre;
-        btnSub.disabled = false;
+        showToast('Venda em dinheiro registrada no caixa (NFS-e pendente para consolidação).', 'success');
       }
     }
 
@@ -3004,11 +2764,11 @@ alter table sales disable row level security;</pre>
       const rastreavel = state.sales.filter(v => v.paymentMethod !== 'Dinheiro').reduce((s, v) => s + Number(v.total || 0), 0);
       const dinheiro = state.sales.filter(v => v.paymentMethod === 'Dinheiro').reduce((s, v) => s + Number(v.total || 0), 0);
       const comCpf = state.sales.filter(v => v.fiscalMode === 'com_cpf').length;
-      const semCpf = qtd - comCpf;
+      const pendentes = state.sales.filter(v => v.fiscalMode === 'pendente_nfse').length;
+      const semCpf = qtd - comCpf - pendentes;
       document.getElementById('fiscal-rastreavel').textContent = formatBRL(rastreavel);
       document.getElementById('fiscal-dinheiro').textContent = formatBRL(dinheiro);
-      document.getElementById('fiscal-nfse-resumo').textContent = `${comCpf} com CPF • ${semCpf} sem CPF`;
-
+      document.getElementById('fiscal-nfse-resumo').textContent = `${comCpf} com CPF • ${semCpf} sem CPF${pendentes > 0 ? ` • ${pendentes} pendente(s)` : ''}`;
       document.getElementById('barber-summary-list').innerHTML = state.barbers.map(b => {
         const bSales = state.sales.filter(v => v.barber === b.name);
         const bTotal = bSales.reduce((s, v) => s + Number(v.total || 0), 0);
@@ -3033,6 +2793,7 @@ alter table sales disable row level security;</pre>
       tbody.innerHTML = state.sales.map(v => {
         const hora = new Date(v.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         const itensTxt = (v.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+        const isPending = v.fiscalMode === 'pendente_nfse';
         return `
           <tr class="hover:bg-zinc-800/40 transition">
             <td class="py-3 px-2 text-zinc-400 whitespace-nowrap">${hora}</td>
@@ -3043,16 +2804,36 @@ alter table sales disable row level security;</pre>
             <td class="py-3 px-2 text-zinc-300">${escapeHTML(v.barber)}</td>
             <td class="py-3 px-2 text-zinc-300">${escapeHTML(v.paymentMethod)}</td>
             <td class="py-3 px-2">
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">Nº ${v.nfseNumber} • ${v.cpf ? 'CPF' : 'Sem CPF'}</span>
+              ${isPending
+                ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Pendente (Dinheiro)</span>`
+                : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">Nº ${v.nfseNumber} • ${v.cpf ? 'CPF' : 'Sem CPF'}</span>`}
             </td>
             <td class="py-3 px-2 text-right font-bold text-amber-400 whitespace-nowrap">${formatBRL(v.total)}</td>
             <td class="py-3 px-2 text-right space-x-1 whitespace-nowrap">
-              <button onclick="openSaleDanfse('${v.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200">DANFSe</button>
+              ${isPending
+                ? `<button onclick="emitPendingSaleNfse('${v.id}')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold">Emitir NFS-e</button>`
+                : `<button onclick="openSaleDanfse('${v.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200">DANFSe</button>`}
               <button onclick="deleteSale('${v.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">Estornar</button>
             </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function openSaleDanfse(saleId) {
+      const s = state.sales.find(v => v.id === saleId);
+      if (s) showDanfseModal(s);
+    }
+
+    function emitPendingSaleNfse(saleId) {
+      const s = state.sales.find(v => v.id === saleId);
+      if (!s) return;
+      s.nfseNumber = String(state.nfseSeq++).padStart(6, '0');
+      s.fiscalMode = s.cpf ? 'com_cpf' : 'sem_cpf';
+      saveAll();
+      renderFechamento();
+      showDanfseModal(s);
+      showToast(`NFS-e Nº ${s.nfseNumber} emitida com sucesso!`, 'success');
     }
 
     function openSaleDanfse(saleId) {
@@ -3094,7 +2875,7 @@ alter table sales disable row level security;</pre>
       }
       const header = ['NFSe', 'DataHora', 'Cliente', 'CPF', 'Barbeiro', 'Pagamento', 'Bruto', 'Desconto', 'Liquido'];
       const rows = state.sales.map(v => [
-        v.nfseNumber,
+        v.fiscalMode === 'pendente_nfse' ? 'Pendente' : v.nfseNumber,
         new Date(v.createdAt).toLocaleString('pt-BR'),
         `"${(v.clientName || '').replace(/"/g, '""')}"`,
         v.cpf || 'Nao informado',
