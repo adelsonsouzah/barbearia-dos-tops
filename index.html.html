@@ -1,0 +1,3379 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barbearia dos Top's — Gestão, Agenda &amp; WhatsApp IA (Manaus/AM)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    .wpp-bg {
+      background-color: #0b141a;
+      background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 0);
+      background-size: 20px 20px;
+    }
+
+    /* ================= MODO CLARO (LIGHT MODE) ================= */
+    html:not(.dark) body { background-color: #f4f4f5 !important; color: #18181b !important; }
+    html:not(.dark) header { background-color: rgba(255, 255, 255, 0.96) !important; border-color: #e4e4e7 !important; }
+    html:not(.dark) .bg-zinc-950,
+    html:not(.dark) .bg-zinc-950\/95,
+    html:not(.dark) .bg-zinc-950\/80,
+    html:not(.dark) .bg-zinc-950\/60,
+    html:not(.dark) .bg-zinc-950\/50 { background-color: #f4f4f5 !important; }
+    html:not(.dark) .bg-zinc-900,
+    html:not(.dark) .bg-zinc-900\/90,
+    html:not(.dark) .bg-zinc-900\/70,
+    html:not(.dark) .bg-zinc-900\/60 { background-color: #ffffff !important; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    html:not(.dark) .bg-zinc-800,
+    html:not(.dark) .bg-zinc-800\/60 { background-color: #e4e4e7 !important; }
+    html:not(.dark) .hover\:bg-zinc-800\/90:hover,
+    html:not(.dark) .hover\:bg-zinc-800\/60:hover,
+    html:not(.dark) .hover\:bg-zinc-800\/40:hover,
+    html:not(.dark) .hover\:bg-zinc-700:hover { background-color: #f4f4f5 !important; }
+    html:not(.dark) .border-zinc-800,
+    html:not(.dark) .border-zinc-800\/80,
+    html:not(.dark) .border-zinc-700 { border-color: #d4d4d8 !important; }
+    html:not(.dark) .divide-zinc-800\/70 > :not([hidden]) ~ :not([hidden]) { border-color: #e4e4e7 !important; }
+    html:not(.dark) .text-zinc-100,
+    html:not(.dark) .text-zinc-200 { color: #18181b !important; }
+    html:not(.dark) .text-zinc-300 { color: #3f3f46 !important; }
+    html:not(.dark) .text-zinc-400,
+    html:not(.dark) .text-zinc-500 { color: #52525b !important; }
+    html:not(.dark) .text-amber-400,
+    html:not(.dark) .text-amber-300,
+    html:not(.dark) .text-amber-200 { color: #b45309 !important; }
+    html:not(.dark) .text-emerald-300,
+    html:not(.dark) .text-emerald-400 { color: #047857 !important; }
+    html:not(.dark) .text-sky-300,
+    html:not(.dark) .text-sky-400 { color: #0369a1 !important; }
+    html:not(.dark) .text-rose-300 { color: #be123c !important; }
+    html:not(.dark) .from-emerald-950\/60 { --tw-gradient-from: #ecfdf5 !important; --tw-gradient-via: #ffffff !important; --tw-gradient-to: #fffbeb !important; }
+    html:not(.dark) pre#supabase-sql-code { background-color: #18181b !important; color: #6ee7b7 !important; }
+    html:not(.dark) input,
+    html:not(.dark) select,
+    html:not(.dark) textarea { background-color: #ffffff !important; color: #18181b !important; border-color: #d4d4d8 !important; }
+    html:not(.dark) .wpp-bg { background-color: #efeae2 !important; background-image: radial-gradient(rgba(0,0,0,0.04) 1px, transparent 0); }
+    html:not(.dark) .wpp-bot-bubble { background-color: #ffffff !important; color: #18181b !important; border: 1px solid #e4e4e7; }
+    html:not(.dark) .wpp-client-bubble { background-color: #d9fdd3 !important; color: #18181b !important; }
+    html:not(.dark) ::-webkit-scrollbar-track { background: #f4f4f5; }
+    html:not(.dark) ::-webkit-scrollbar-thumb { background: #d4d4d8; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #danfse-print-area, #danfse-print-area * { visibility: visible; }
+      #danfse-print-area {
+        position: fixed;
+        inset: 0;
+        background: #ffffff !important;
+        color: #111827 !important;
+        padding: 20px;
+        margin: 0;
+        width: 100%;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- ================= HEADER & NAVEGAÇÃO ================= -->
+  <header id="admin-header" class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="brand-logo-wrap" class="w-11 h-11 rounded-full bg-zinc-950 border-2 border-amber-400 flex items-center justify-center shadow-lg shadow-amber-500/20 overflow-hidden shrink-0">
+            <!-- Logo padrão SVG inspirado na Barbearia dos Top's (substituível na aba Config.) -->
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <circle cx="50" cy="50" r="47" fill="#09090b" stroke="#f59e0b" stroke-width="3"/>
+              <path d="M22 52 C30 38, 44 42, 50 50 C56 42, 70 38, 78 52 C68 62, 56 58, 50 52 C44 58, 32 62, 22 52 Z" fill="#ffffff"/>
+              <text x="50" y="30" text-anchor="middle" fill="#facc15" font-size="11" font-weight="800" font-family="Inter, sans-serif">TOP'S</text>
+              <text x="50" y="80" text-anchor="middle" fill="#facc15" font-size="10" font-weight="800" font-family="Inter, sans-serif">✂ BARBER ✂</text>
+            </svg>
+          </div>
+          <div>
+            <h1 id="brand-name-display" class="text-lg font-bold tracking-tight text-zinc-100 leading-tight">Barbearia dos <span class="text-amber-400">Top's</span></h1>
+            <p class="text-xs text-zinc-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+              <span id="brand-subtitle-display">Manaus/AM • NFS-e Nacional, Grade &amp; WhatsApp IA</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="toggleTheme()" id="btn-theme-toggle" class="flex items-center gap-1.5 text-xs font-semibold bg-zinc-900 text-zinc-200 border border-zinc-700 px-3 py-1.5 rounded-xl hover:border-amber-500/50 transition" title="Alternar entre Modo Escuro e Modo Claro">
+            <span id="theme-toggle-icon">☀️</span>
+            <span id="theme-toggle-label" class="hidden sm:inline">Claro</span>
+          </button>
+          <button onclick="switchTab('config')" id="header-cloud-pill" class="flex items-center gap-1.5 text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-700 px-3 py-1.5 rounded-xl hover:border-amber-500/50 transition" title="Configurar banco de dados na nuvem">
+            <span id="header-cloud-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+            <span id="header-cloud-text">Modo Local</span>
+          </button>
+          <button onclick="switchTab('clientes')" id="header-bday-pill" class="hidden items-center gap-1.5 text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-xl hover:bg-emerald-500/25 transition">
+            <span>🎁</span>
+            <span id="header-bday-text">0 elegíveis</span>
+          </button>
+          <div class="hidden sm:flex items-center gap-2 text-xs text-zinc-400 bg-zinc-900 px-3 py-1.5 rounded-xl border border-zinc-800">
+            <span id="header-date"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de 6 Abas -->
+      <nav class="flex items-center gap-1.5 bg-zinc-900/90 p-1 rounded-xl border border-zinc-800/80 overflow-x-auto" aria-label="Navegação principal">
+        <button onclick="switchTab('pdv')" id="tab-btn-pdv" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <span>Caixa / PDV</span>
+          <span id="badge-cart" class="text-[11px] px-1.5 py-0.5 rounded-md bg-zinc-800 text-zinc-300">0</span>
+        </button>
+        <button onclick="switchTab('agenda')" id="tab-btn-agenda" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <span>Agendamentos &amp; Grade</span>
+          <span id="badge-agenda" class="text-[11px] px-1.5 py-0.5 rounded-md bg-zinc-800 text-zinc-300">0</span>
+        </button>
+        <button onclick="switchTab('clientes')" id="tab-btn-clientes" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <span>Clientes &amp; Aniversariantes</span>
+          <span id="badge-clientes" class="text-[11px] px-1.5 py-0.5 rounded-md bg-zinc-800 text-zinc-300">0</span>
+        </button>
+        <button onclick="switchTab('whatsapp')" id="tab-btn-whatsapp" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>WhatsApp IA</span>
+        </button>
+        <button onclick="switchTab('servicos')" id="tab-btn-servicos" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <span>Serviços</span>
+          <span id="badge-servicos" class="text-[11px] px-1.5 py-0.5 rounded-md bg-zinc-800 text-zinc-300">0</span>
+        </button>
+        <button onclick="switchTab('fechamento')" id="tab-btn-fechamento" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <span>Fechamento de Caixa</span>
+          <span id="badge-vendas" class="text-[11px] px-1.5 py-0.5 rounded-md bg-zinc-800 text-zinc-300">0</span>
+        </button>
+        <button onclick="switchTab('config')" id="tab-btn-config" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <span>☁️ Config. &amp; Nuvem</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ================= CONTEÚDO PRINCIPAL ================= -->
+  <main id="admin-main" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ======================================================= -->
+    <!-- ABA 1: CAIXA / PDV                                      -->
+    <!-- ======================================================= -->
+    <section id="section-pdv" class="tab-section">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- ESQUERDA: Catálogo -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-zinc-100">Catálogo de Serviços &amp; Produtos</h2>
+              <p class="text-xs text-zinc-400">Clique para adicionar à comanda atual</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="catalog-search" placeholder="Buscar item..." oninput="renderCatalog()" class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500 w-40 sm:w-44" />
+              <div class="flex items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+                <button onclick="setCatalogFilter('Todos')" id="filter-Todos" class="catalog-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Todos</button>
+                <button onclick="setCatalogFilter('Serviço')" id="filter-Serviço" class="catalog-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Serviços</button>
+                <button onclick="setCatalogFilter('Produto')" id="filter-Produto" class="catalog-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Produtos</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="pdv-catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"></div>
+        </div>
+
+        <!-- DIREITA: Comanda & Checkout -->
+        <div class="lg:col-span-5 xl:col-span-4 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 shadow-2xl space-y-4 lg:sticky lg:top-28">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <h3 class="font-bold text-base text-zinc-100">Comanda Atual</h3>
+            </div>
+            <button onclick="clearCart()" class="text-xs text-zinc-400 hover:text-rose-400 transition font-medium px-2 py-1 rounded-lg hover:bg-rose-500/10">Limpar</button>
+          </div>
+
+          <!-- Cliente Vinculado -->
+          <div class="space-y-1.5">
+            <label for="pdv-client-select" class="block text-xs font-medium text-zinc-400">Cliente Vinculado</label>
+            <select id="pdv-client-select" onchange="onSelectPdvClient(this.value)" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+              <option value="">— Cliente Avulso —</option>
+            </select>
+          </div>
+
+          <!-- Badge Promoção de Aniversário Aplicada -->
+          <div id="pdv-bday-banner" class="hidden bg-gradient-to-r from-emerald-500/20 via-amber-500/20 to-emerald-500/20 border border-emerald-500/40 rounded-xl p-3 space-y-2">
+            <p id="pdv-bday-title" class="text-xs font-bold text-emerald-300 leading-snug">🎉 Promoção de Aniversário Aplicada</p>
+            <label class="inline-flex items-center gap-2 text-[11px] text-zinc-200 cursor-pointer">
+              <input type="checkbox" id="pdv-bday-toggle" checked onchange="renderCartTotals()" class="rounded border-zinc-700 bg-zinc-900 text-emerald-500 focus:ring-emerald-500" />
+              <span id="pdv-bday-toggle-label">Aplicar benefício da campanha</span>
+            </label>
+          </div>
+
+          <!-- Itens da Comanda -->
+          <div id="cart-items-container" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+
+          <!-- Barbeiro + Desconto Manual -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-zinc-800/80">
+            <div>
+              <label for="select-barbeiro" class="block text-xs font-medium text-zinc-400 mb-1">Barbeiro</label>
+              <select id="select-barbeiro" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                <option value="Rafael">Rafael</option>
+                <option value="Lucas">Lucas</option>
+                <option value="Marcos">Marcos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">Desconto Manual</label>
+              <div class="flex gap-1">
+                <input type="number" id="input-desconto" min="0" step="0.50" placeholder="0" oninput="renderCartTotals()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+                <select id="select-desconto-tipo" onchange="renderCartTotals()" class="bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-xs text-amber-400 font-bold focus:outline-none">
+                  <option value="R$">R$</option>
+                  <option value="%">%</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Identificação Fiscal -->
+          <div class="bg-zinc-950/80 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+            <span class="text-[11px] font-semibold text-amber-400 uppercase tracking-wider block">Identificação Fiscal (NFS-e Nacional)</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setFiscalMode('sem_cpf')" id="btn-fiscal-sem-cpf" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition text-center">Consumidor não identificado</button>
+              <button type="button" onclick="setFiscalMode('com_cpf')" id="btn-fiscal-com-cpf" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition text-center">Informar CPF na Nota</button>
+            </div>
+            <div id="fiscal-cpf-fields" class="hidden space-y-2 pt-1">
+              <input type="text" id="input-cpf" maxlength="14" placeholder="CPF: 000.000.000-00" oninput="maskCPF(this)" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+              <input type="text" id="input-cliente-nome" placeholder="Nome do Cliente (opcional)" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+
+          <!-- Forma de Pagamento -->
+          <div class="space-y-2">
+            <label class="block text-xs font-medium text-zinc-400">Forma de Pagamento</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="selectPayment('PIX')" id="pay-btn-PIX" class="pay-btn px-3 py-2 rounded-xl border text-xs font-semibold transition">⚡ PIX</button>
+              <button type="button" onclick="selectPayment('Cartão de Crédito')" id="pay-btn-Cartão de Crédito" class="pay-btn px-3 py-2 rounded-xl border text-xs font-semibold transition">💳 Crédito</button>
+              <button type="button" onclick="selectPayment('Cartão de Débito')" id="pay-btn-Cartão de Débito" class="pay-btn px-3 py-2 rounded-xl border text-xs font-semibold transition">💳 Débito</button>
+              <button type="button" onclick="selectPayment('Dinheiro')" id="pay-btn-Dinheiro" class="pay-btn px-3 py-2 rounded-xl border text-xs font-semibold transition">💵 Dinheiro</button>
+            </div>
+            <div id="cash-change-box" class="hidden bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="input-valor-recebido" class="text-xs text-zinc-400">Valor Recebido (R$):</label>
+                <input type="number" id="input-valor-recebido" min="0" step="0.50" placeholder="0,00" oninput="renderCartTotals()" class="w-28 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-xs text-right text-zinc-100 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div class="flex items-center justify-between text-xs pt-1 border-t border-zinc-800">
+                <span class="text-zinc-400">Troco:</span>
+                <span id="display-troco" class="font-bold text-emerald-400">R$ 0,00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resumo de Valores -->
+          <div class="bg-zinc-950 rounded-xl p-3.5 border border-zinc-800 space-y-1">
+            <div class="flex justify-between text-xs text-zinc-400">
+              <span>Valor Bruto</span>
+              <span id="cart-subtotal">R$ 0,00</span>
+            </div>
+            <div class="flex justify-between text-xs text-zinc-400">
+              <span id="cart-discount-label">Desconto Incondicional</span>
+              <span id="cart-discount-display" class="text-emerald-400 font-medium">- R$ 0,00</span>
+            </div>
+            <div class="flex justify-between items-baseline pt-2 border-t border-zinc-800">
+              <span class="text-xs font-semibold text-zinc-200">Total Líquido (Base ISS)</span>
+              <span id="cart-total" class="text-2xl font-extrabold text-amber-400">R$ 0,00</span>
+            </div>
+          </div>
+
+          <button onclick="finalizeSale()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold text-sm shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">
+            ✓ Finalizar Venda &amp; Emitir NFS-e
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- ABA 2: AGENDAMENTOS & GRADE                             -->
+    <!-- ======================================================= -->
+    <section id="section-agenda" class="tab-section hidden space-y-6">
+      <!-- Controles de Dia e Barbeiro -->
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-zinc-100">Agendamentos &amp; Grade de Horários (30 em 30 min)</h2>
+            <p class="text-xs text-zinc-400">Clique em um horário <strong>Livre</strong> para agendar ou use <strong>+ Novo Agendamento</strong> com cálculo automático de blocos</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-2 bg-zinc-950 border border-zinc-800 px-3 py-1.5 rounded-xl text-xs text-zinc-300 cursor-pointer">
+              <input type="checkbox" id="toggle-prep-margin" onchange="togglePrepMargin(this.checked)" class="rounded bg-zinc-900 border-zinc-700 text-amber-500 focus:ring-amber-500" />
+              <span>+10 min limpeza/preparo</span>
+            </label>
+            <button onclick="copyClientBookingLink()" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 font-semibold text-xs transition" title="Copiar link para mandar no WhatsApp do cliente">
+              🔗 Link p/ Cliente
+            </button>
+            <button onclick="enterClientPortalPreview()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-xs transition" title="Visualizar como o cliente vê a tela de agendamento">
+              👁️ Tela do Cliente
+            </button>
+            <button onclick="openQuickBookModal(state.agendaDate, '', state.agendaBarber)" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
+              + Novo Agendamento
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <!-- Seletor de Barbeiro (Dinâmico) -->
+          <div id="agenda-barbers-bar" class="flex flex-wrap items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800 self-start"></div>
+          <!-- Seletor de 5 Dias Dinâmicos -->
+          <div id="agenda-days-bar" class="grid grid-cols-2 sm:grid-cols-5 gap-2 flex-1"></div>
+        </div>
+      </div>
+
+      <!-- Grade Visual de Horários do Barbeiro -->
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 id="agenda-grid-title" class="text-sm font-bold text-zinc-100">Grade de Horários</h3>
+          <span id="agenda-barber-schedule" class="text-[11px] text-zinc-400"></span>
+        </div>
+        <div id="agenda-slots-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5"></div>
+      </div>
+
+      <!-- Lista de Agendamentos do Dia Selecionado (Todos os Barbeiros) -->
+      <div class="space-y-3">
+        <h3 id="agenda-list-title" class="text-base font-bold text-zinc-100">Agendamentos do Dia Selecionado</h3>
+        <div id="agenda-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- ABA 3: CLIENTES & ANIVERSARIANTES                       -->
+    <!-- ======================================================= -->
+    <section id="section-clientes" class="tab-section hidden space-y-6">
+      <!-- Painel Configuração da Campanha de Aniversário -->
+      <div class="bg-gradient-to-r from-emerald-950/60 via-zinc-900 to-amber-950/40 border border-emerald-500/30 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-emerald-300">🎁 Configuração da Campanha de Aniversário</h2>
+            <p class="text-xs text-zinc-300">Defina com quantos dias de antecedência avisar e qual presente o cliente ganha automaticamente no PDV</p>
+          </div>
+          <span id="campaign-eligible-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 self-start">0 elegíveis</span>
+        </div>
+
+        <form onsubmit="saveCampaignConfig(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+          <div class="md:col-span-3">
+            <label class="block text-xs font-medium text-zinc-300 mb-1">Antecedência do Aviso</label>
+            <select id="camp-lead-days" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
+              <option value="30">30 dias antes</option>
+              <option value="15">15 dias antes</option>
+              <option value="7">7 dias antes</option>
+              <option value="0">Apenas no dia</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-medium text-zinc-300 mb-1">Tipo de Presente</label>
+            <select id="camp-reward-type" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
+              <option value="50% de Desconto">50% de Desconto</option>
+              <option value="Corte Grátis">Corte Grátis</option>
+              <option value="Barba Grátis">Barba Grátis</option>
+              <option value="R$ 30 de Desconto">R$ 30 de Desconto</option>
+            </select>
+          </div>
+          <div class="md:col-span-4">
+            <label class="block text-xs font-medium text-zinc-300 mb-1">Mensagem ({nome} e {premio})</label>
+            <input type="text" id="camp-template" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="md:col-span-2">
+            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
+              Salvar Campanha
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Formulário Novo Cliente -->
+        <div class="lg:col-span-4 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <h3 id="client-form-title" class="text-base font-bold text-zinc-100">Cadastrar Novo Cliente</h3>
+          <form id="client-form" onsubmit="handleClientSubmit(event)" class="space-y-3">
+            <input type="hidden" id="client-edit-id" value="" />
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Nome Completo *</label>
+              <input type="text" id="client-name" required placeholder="Ex: João Pedro" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">WhatsApp *</label>
+                <input type="text" id="client-phone" required placeholder="(92) 99999-0000" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Data de Nascimento *</label>
+                <input type="date" id="client-birth" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">CPF (opcional para NFS-e)</label>
+              <input type="text" id="client-cpf" maxlength="14" placeholder="000.000.000-00" oninput="maskCPF(this)" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button type="submit" id="client-submit-btn" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">Salvar Cliente</button>
+              <button type="button" id="client-cancel-btn" onclick="resetClientForm()" class="hidden px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Lista de Clientes -->
+        <div class="lg:col-span-8 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 class="text-base font-bold text-zinc-100">Base de Clientes</h3>
+            <input type="text" id="client-search" placeholder="Pesquisar nome, WhatsApp ou CPF..." oninput="renderClients()" class="bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500 w-full sm:w-64" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-800 text-[11px] text-zinc-400 uppercase tracking-wider">
+                  <th class="py-2.5 px-2">Cliente / Status</th>
+                  <th class="py-2.5 px-2">WhatsApp / CPF</th>
+                  <th class="py-2.5 px-2">Nascimento</th>
+                  <th class="py-2.5 px-2 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="clients-table-body" class="divide-y divide-zinc-800/70 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- ABA 4: WHATSAPP IA (SIMULADOR)                          -->
+    <!-- ======================================================= -->
+    <section id="section-whatsapp" class="tab-section hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Painel Esquerdo -->
+        <div class="lg:col-span-4 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Conectado à Grade Real</span>
+            <h2 class="text-base font-bold text-zinc-100 mt-2">Simulador WhatsApp IA</h2>
+            <p class="text-xs text-zinc-400 mt-1">O bot consulta os horários livres da aba <strong>Agendamentos &amp; Grade</strong>, oferece botões clicáveis e bloqueia o horário na hora.</p>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-zinc-800">
+            <p class="text-[11px] font-semibold text-zinc-400 uppercase">Ações Rápidas</p>
+            <button onclick="startWppBookingFlow()" class="w-full text-left px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-semibold text-amber-300 transition">
+              📅 "Quero agendar um horário"
+            </button>
+            <button onclick="dispatchAllEligibleBirthdays()" class="w-full text-left px-3 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">
+              🎁 Disparar Campanha de Aniversário para Elegíveis
+            </button>
+            <button onclick="resetWppChat()" class="w-full text-center px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 font-medium transition">
+              Reiniciar Conversa
+            </button>
+          </div>
+        </div>
+
+        <!-- Painel Direito: Chat WhatsApp -->
+        <div class="lg:col-span-8 rounded-2xl overflow-hidden border border-zinc-800 shadow-2xl flex flex-col h-[580px]">
+          <div class="bg-[#202c33] px-4 py-3 flex items-center justify-between border-b border-zinc-800">
+            <div class="flex items-center gap-3">
+              <div id="wpp-avatar" class="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center font-bold text-white text-sm overflow-hidden">T</div>
+              <div>
+                <p id="wpp-bot-name" class="text-sm font-semibold text-white">Barbearia dos Top's • Bot IA</p>
+                <p class="text-[11px] text-emerald-400">online • consultando grade em tempo real</p>
+              </div>
+            </div>
+            <span class="text-[11px] text-zinc-400 bg-zinc-900/60 px-2.5 py-1 rounded-lg">WhatsApp Business</span>
+          </div>
+
+          <!-- Mensagens + Botões Interativos -->
+          <div id="wpp-messages" class="flex-1 wpp-bg p-4 overflow-y-auto space-y-3"></div>
+
+          <!-- Input -->
+          <form onsubmit="handleWppSend(event)" class="bg-[#202c33] p-3 flex items-center gap-2 border-t border-zinc-800">
+            <input type="text" id="wpp-input" placeholder="Digite como cliente ou clique nos botões acima..." autocomplete="off" class="flex-1 bg-[#2a3942] text-zinc-100 placeholder-zinc-400 text-sm rounded-xl px-4 py-2.5 focus:outline-none" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- ABA 5: SERVIÇOS                                         -->
+    <!-- ======================================================= -->
+    <section id="section-servicos" class="tab-section hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-4 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <h2 id="service-form-title" class="text-base font-bold text-zinc-100">Novo Serviço / Produto</h2>
+          <form id="service-form" onsubmit="handleServiceSubmit(event)" class="space-y-3.5">
+            <input type="hidden" id="service-edit-id" value="" />
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Nome *</label>
+              <input type="text" id="service-name" required placeholder="Ex: Corte Degradê" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Preço (R$) *</label>
+                <input type="number" id="service-price" required min="0.01" step="0.01" placeholder="45.00" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Duração (min) *</label>
+                <input type="number" id="service-duration" required min="0" step="5" value="30" placeholder="30" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Categoria *</label>
+              <select id="service-category" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                <option value="Serviço">Serviço</option>
+                <option value="Produto">Produto (0 min)</option>
+              </select>
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button type="submit" id="service-submit-btn" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">Cadastrar Item</button>
+              <button type="button" id="service-cancel-btn" onclick="resetServiceForm()" class="hidden px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="lg:col-span-8 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <h2 class="text-base font-bold text-zinc-100">Catálogo Cadastrado</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-800 text-[11px] text-zinc-400 uppercase">
+                  <th class="py-2.5 px-2">Nome</th>
+                  <th class="py-2.5 px-2">Categoria</th>
+                  <th class="py-2.5 px-2 text-center">Duração</th>
+                  <th class="py-2.5 px-2 text-right">Preço</th>
+                  <th class="py-2.5 px-2 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="services-table-body" class="divide-y divide-zinc-800/70 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- ABA 6: FECHAMENTO DE CAIXA                              -->
+    <!-- ======================================================= -->
+    <section id="section-fechamento" class="tab-section hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4">
+        <div>
+          <h2 class="text-lg font-bold text-zinc-100">Fechamento de Caixa Diário</h2>
+          <p class="text-xs text-zinc-400">Conferência financeira, descontos, comissões e controle fiscal (Manaus/AM)</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-xs font-semibold border border-emerald-500/30 transition">Exportar CSV</button>
+          <button onclick="confirmClearCashier()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold border border-rose-500/30 transition">Zerar Caixa</button>
+        </div>
+      </div>
+
+      <!-- 5 KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4">
+          <span class="text-[11px] text-zinc-400">Faturamento Bruto</span>
+          <p id="kpi-bruto" class="text-xl font-extrabold text-zinc-100 mt-1">R$ 0,00</p>
+        </div>
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4">
+          <span class="text-[11px] text-zinc-400">Descontos</span>
+          <p id="kpi-descontos" class="text-xl font-extrabold text-emerald-400 mt-1">R$ 0,00</p>
+        </div>
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4">
+          <span class="text-[11px] text-zinc-400">Faturamento Líquido</span>
+          <p id="kpi-liquido" class="text-xl font-extrabold text-amber-400 mt-1">R$ 0,00</p>
+        </div>
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4">
+          <span class="text-[11px] text-zinc-400">Ticket Médio</span>
+          <p id="kpi-ticket" class="text-xl font-extrabold text-zinc-100 mt-1">R$ 0,00</p>
+        </div>
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 col-span-2 sm:col-span-1">
+          <span class="text-[11px] text-zinc-400">Atendimentos</span>
+          <p id="kpi-atendimentos" class="text-xl font-extrabold text-zinc-100 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Formas de Pagamento -->
+        <div class="lg:col-span-5 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <h3 class="text-base font-bold text-zinc-100">Resumo por Forma de Pagamento</h3>
+          <div id="payment-summary-list" class="space-y-3.5"></div>
+        </div>
+
+        <!-- Conferência Fiscal + Comissões -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-zinc-900/90 border border-amber-500/30 rounded-2xl p-5 space-y-3">
+            <h3 class="text-base font-bold text-amber-400">Conferência Fiscal (PIX + Cartão vs. Dinheiro)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+                <span class="text-[11px] text-zinc-400 block">PIX + Cartão (Rastreados)</span>
+                <span id="fiscal-rastreavel" class="text-lg font-bold text-sky-400">R$ 0,00</span>
+              </div>
+              <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+                <span class="text-[11px] text-zinc-400 block">Dinheiro (Espécie)</span>
+                <span id="fiscal-dinheiro" class="text-lg font-bold text-emerald-400">R$ 0,00</span>
+              </div>
+              <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+                <span class="text-[11px] text-zinc-400 block">NFS-e Emitidas</span>
+                <span id="fiscal-nfse-resumo" class="text-xs font-bold text-zinc-100 block mt-1">0 com CPF • 0 sem CPF</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-zinc-100">Comissão por Barbeiro</h3>
+              <div class="flex items-center gap-2 bg-zinc-950 px-3 py-1 rounded-xl border border-zinc-800">
+                <label for="input-comissao-pct" class="text-xs text-zinc-400">Comissão (%):</label>
+                <input type="number" id="input-comissao-pct" min="0" max="100" value="40" oninput="updateCommissionRate(this.value)" class="w-14 bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-center font-bold text-amber-400" />
+              </div>
+            </div>
+            <div id="barber-summary-list" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabela de Vendas -->
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <h3 class="text-base font-bold text-zinc-100">Vendas do Dia</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-zinc-800 text-[11px] text-zinc-400 uppercase">
+                <th class="py-2.5 px-2">Hora</th>
+                <th class="py-2.5 px-2">Cliente / Itens</th>
+                <th class="py-2.5 px-2">Barbeiro</th>
+                <th class="py-2.5 px-2">Pagamento</th>
+                <th class="py-2.5 px-2">Fiscal</th>
+                <th class="py-2.5 px-2 text-right">Líquido</th>
+                <th class="py-2.5 px-2 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="sales-table-body" class="divide-y divide-zinc-800/70 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- ABA 7: CONFIGURAÇÕES, SUPABASE & FISCAL (ME - MANAUS)   -->
+    <!-- ======================================================= -->
+    <section id="section-config" class="tab-section hidden space-y-6">
+
+      <!-- PERSONALIZAÇÃO DA BARBEARIA (IDENTIDADE VISUAL & TEMA) -->
+      <div class="bg-zinc-900/90 border border-amber-500/30 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-zinc-100">🎨 Identidade Visual &amp; Aparência (Personalize sua Barbearia)</h2>
+            <p class="text-xs text-zinc-400">Altere o nome, o logotipo e escolha entre a versão Escura (Black) ou Clara.</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800 self-start">
+            <button type="button" onclick="setTheme('dark')" id="cfg-theme-dark" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">🌙 Escuro (Black)</button>
+            <button type="button" onclick="setTheme('light')" id="cfg-theme-light" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">☀️ Claro (Light)</button>
+          </div>
+        </div>
+
+        <form onsubmit="saveBrandConfig(event)" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <div class="md:col-span-4">
+            <label for="cfg-brand-name" class="block text-xs text-zinc-400 mb-1">Nome da Barbearia *</label>
+            <input type="text" id="cfg-brand-name" required placeholder="Ex: Barbearia dos Top's" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div class="md:col-span-4">
+            <label for="cfg-brand-subtitle" class="block text-xs text-zinc-400 mb-1">Subtítulo / Cidade</label>
+            <input type="text" id="cfg-brand-subtitle" placeholder="Manaus/AM • NFS-e Nacional, Grade &amp; WhatsApp IA" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div class="md:col-span-4">
+            <label for="cfg-brand-logo-url" class="block text-xs text-zinc-400 mb-1">URL do Logotipo (ex: <code class="text-amber-400">logo.png</code> no GitHub)</label>
+            <input type="text" id="cfg-brand-logo-url" placeholder="logo.png ou https://..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <div class="md:col-span-7 flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-semibold border border-zinc-700 transition">
+              📁 Enviar Logo do Computador/Celular
+              <input type="file" id="cfg-brand-logo-file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="resetBrandLogo()" class="px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-zinc-400 text-xs font-medium border border-zinc-800 transition">
+              Usar Emblema Padrão
+            </button>
+            <span id="cfg-logo-status" class="text-[11px] text-zinc-400"></span>
+          </div>
+
+          <div class="md:col-span-5 flex justify-end">
+            <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
+              Salvar Identidade Visual
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- EQUIPE DE BARBEIROS & LINK DE AGENDAMENTO PARA CLIENTES -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Cadastro de Barbeiros -->
+        <div class="lg:col-span-7 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-zinc-100">✂️ Equipe de Barbeiros (Personalizável)</h2>
+            <p class="text-xs text-zinc-400">Adicione, edite ou remova os profissionais da barbearia. Atualiza automaticamente o PDV, Grade, Comissões e Link do Cliente.</p>
+          </div>
+          <form onsubmit="handleBarberSubmit(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <input type="hidden" id="barber-edit-id" value="" />
+            <div class="sm:col-span-4">
+              <label for="barber-name-input" class="block text-xs text-zinc-400 mb-1">Nome do Barbeiro *</label>
+              <input type="text" id="barber-name-input" required placeholder="Ex: Adelson" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="sm:col-span-5">
+              <label for="barber-schedule-input" class="block text-xs text-zinc-400 mb-1">Dias / Expediente</label>
+              <input type="text" id="barber-schedule-input" placeholder="Ter a Sáb • 09h às 19h" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="sm:col-span-3 flex gap-1.5">
+              <button type="submit" id="barber-submit-btn" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">Adicionar</button>
+              <button type="button" id="barber-cancel-btn" onclick="resetBarberForm()" class="hidden py-2 px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs">✕</button>
+            </div>
+          </form>
+          <div id="barbers-config-list" class="space-y-2 pt-1"></div>
+        </div>
+
+        <!-- Portal do Cliente (Link WhatsApp) -->
+        <div class="lg:col-span-5 bg-zinc-900/90 border border-emerald-500/30 rounded-2xl p-5 space-y-3.5">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Agendamento Online 24h</span>
+            <h2 class="text-base font-bold text-zinc-100 mt-2">📲 Link de Agendamento para Clientes</h2>
+            <p class="text-xs text-zinc-400 mt-1">Envie este link no WhatsApp ou coloque na bio do Instagram. O cliente vê <strong>apenas</strong> a tela de agendamento (sem ver seu caixa ou faturamento), e o horário cai direto no seu Supabase!</p>
+          </div>
+          <div>
+            <label for="cfg-shop-wpp" class="block text-xs text-zinc-400 mb-1">WhatsApp da Barbearia (para o cliente confirmar)</label>
+            <div class="flex gap-2">
+              <input type="text" id="cfg-shop-wpp" placeholder="5592999990000" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500" />
+              <button type="button" onclick="saveShopWhatsapp()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">Salvar</button>
+            </div>
+          </div>
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] text-zinc-400">Link direto para o cliente (no GitHub Pages):</p>
+            <p id="cfg-client-link-preview" class="text-[11px] font-mono text-emerald-300 break-all"></p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="copyClientBookingLink()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">📋 Copiar Link</button>
+              <button type="button" onclick="enterClientPortalPreview()" class="flex-1 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold text-xs transition">👁️ Testar Tela</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- ESQUERDA: Conexão Supabase -->
+        <div class="lg:col-span-6 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-zinc-100 flex items-center gap-2">
+                <span>☁️ Banco de Dados na Nuvem (Supabase)</span>
+              </h2>
+              <p class="text-xs text-zinc-400 mt-1">Conecte seu projeto gratuito do Supabase para salvar clientes, agenda e vendas na nuvem com segurança.</p>
+            </div>
+            <span id="cfg-cloud-status" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700 whitespace-nowrap">Desconectado</span>
+          </div>
+
+          <form onsubmit="connectSupabase(event)" class="space-y-3">
+            <div>
+              <label for="sb-url" class="block text-xs text-zinc-400 mb-1">Project URL (Supabase) *</label>
+              <input type="url" id="sb-url" required placeholder="https://seu-projeto.supabase.co" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="sb-key" class="block text-xs text-zinc-400 mb-1">Publishable / Anon Key *</label>
+              <input type="password" id="sb-key" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="submit" id="sb-connect-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
+                Conectar &amp; Sincronizar
+              </button>
+              <button type="button" onclick="manualSyncSupabase()" id="sb-sync-btn" class="hidden py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold text-xs transition">
+                ↻ Sincronizar Agora
+              </button>
+              <button type="button" onclick="disconnectSupabase()" id="sb-disconnect-btn" class="hidden py-2.5 px-3.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold text-xs transition">
+                Desconectar
+              </button>
+            </div>
+          </form>
+
+          <!-- Script SQL Pronto -->
+          <div class="pt-3 border-t border-zinc-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-amber-400">Passo 1: Script SQL (cole no SQL Editor do Supabase)</span>
+              <button type="button" onclick="copySupabaseSQL()" class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-bold transition">
+                📋 Copiar SQL
+              </button>
+            </div>
+            <pre id="supabase-sql-code" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-[11px] text-emerald-300 overflow-x-auto max-h-52 leading-relaxed font-mono">-- Tabelas do BarberPDV Pro no Supabase
+create table if not exists services (
+  id text primary key,
+  name text not null,
+  price numeric not null,
+  duration integer default 30,
+  category text default 'Serviço'
+);
+
+create table if not exists clients (
+  id text primary key,
+  name text not null,
+  phone text,
+  cpf text,
+  birth_date text
+);
+
+create table if not exists appointments (
+  id text primary key,
+  date text not null,
+  time text not null,
+  barber text not null,
+  client_id text,
+  service_ids jsonb not null,
+  origin text default 'Manual',
+  status text default 'Confirmado'
+);
+
+create table if not exists sales (
+  id text primary key,
+  nfse_number text,
+  created_at timestamptz default now(),
+  barber text,
+  items jsonb,
+  total_minutes integer default 0,
+  subtotal numeric,
+  discount numeric default 0,
+  discount_reason text,
+  total numeric,
+  payment_method text,
+  fiscal_mode text,
+  cpf text,
+  client_name text
+);
+
+-- Permissões iniciais para protótipo/MVP (depois ative autenticação de login)
+alter table services disable row level security;
+alter table clients disable row level security;
+alter table appointments disable row level security;
+alter table sales disable row level security;</pre>
+          </div>
+        </div>
+
+        <!-- DIREITA: Configuração Fiscal ME (Manaus/AM) -->
+        <div class="lg:col-span-6 bg-zinc-900/90 border border-amber-500/30 rounded-2xl p-5 space-y-4">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">ME • Simples Nacional • Manaus/AM</span>
+            <h2 class="text-base font-bold text-zinc-100 mt-2">🧾 Configuração Fiscal (NFS-e Padrão Nacional)</h2>
+            <p class="text-xs text-zinc-400 mt-1">Estes dados aparecem na DANFSe e preparam o sistema para emitir notas no ambiente de testes (Produção Restrita) do GOV assim que seu Certificado A1 estiver pronto.</p>
+          </div>
+
+          <form onsubmit="saveFiscalConfig(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Razão Social da Barbearia (ME)</label>
+              <input type="text" id="cfg-razao" placeholder="Ex: BARBEARIA MANAUS LTDA ME" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">CNPJ</label>
+                <input type="text" id="cfg-cnpj" placeholder="00.000.000/0001-99" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Inscrição Municipal (SEMEF)</label>
+                <input type="text" id="cfg-im" placeholder="Ex: 123456-0" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Ambiente NFS-e Nacional</label>
+                <select id="cfg-env" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                  <option value="homologacao">Homologação (Testes GOV - Sem valor fiscal)</option>
+                  <option value="producao">Produção (Validade Fiscal Real)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Código Serviço (LC 116)</label>
+                <input type="text" id="cfg-cnae" value="06.01 - Barbearia / Cabeleireiros" readonly class="w-full bg-zinc-950/60 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-400" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Endpoint da Edge Function / API Fiscal (opcional — para emissão real com A1)</label>
+              <input type="url" id="cfg-fiscal-endpoint" placeholder="https://seu-projeto.supabase.co/functions/v1/emitir-nfse" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+
+            <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-[11px] text-zinc-300 space-y-1">
+              <p class="font-bold text-amber-400">🔐 Segurança do Certificado Digital A1</p>
+              <p>O arquivo <code class="text-emerald-300">.pfx</code> do Certificado A1 <strong>nunca</strong> deve ficar no navegador. Quando você providenciar o A1, nós vamos colocá-lo nos <strong>Secrets da Edge Function do Supabase</strong>, que assina a DPS e envia direto para a API de Produção Restrita (testes) do GOV.</p>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
+              Salvar Dados Fiscais
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= PORTAL DO CLIENTE (MODO ?modo=cliente) ================= -->
+  <section id="client-portal-view" class="hidden min-h-screen flex-col items-center py-6 px-4">
+    <div class="w-full max-w-xl space-y-5">
+      <!-- Barra Superior do Cliente -->
+      <div class="flex items-center justify-between gap-3 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center gap-3">
+          <div id="cp-logo-wrap" class="w-12 h-12 rounded-full bg-zinc-950 border-2 border-amber-400 flex items-center justify-center overflow-hidden shrink-0"></div>
+          <div>
+            <h1 id="cp-brand-name" class="text-lg font-extrabold text-zinc-100 leading-tight">Barbearia dos Top's</h1>
+            <p class="text-xs text-emerald-400 font-medium">● Agendamento Online • Horários em tempo real</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-semibold text-zinc-200" title="Alternar tema">🌓</button>
+          <button id="cp-exit-preview-btn" onclick="exitClientPortalPreview()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold">← Voltar ao Painel</button>
+        </div>
+      </div>
+
+      <!-- Formulário do Cliente -->
+      <div id="cp-booking-card" class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 shadow-2xl space-y-5">
+        <!-- Passo 1: Serviços -->
+        <div class="space-y-2.5">
+          <h2 class="text-sm font-bold text-amber-400">1. Escolha o que você deseja fazer *</h2>
+          <div id="cp-services-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div id="cp-duration-box" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-300 flex items-center justify-between">
+            <span>Selecione um ou mais serviços acima</span>
+            <strong class="text-amber-400">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <!-- Passo 2: Barbeiro -->
+        <div class="space-y-2.5 pt-2 border-t border-zinc-800">
+          <h2 class="text-sm font-bold text-amber-400">2. Escolha o Barbeiro *</h2>
+          <div id="cp-barbers-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Passo 3: Dia e Horário -->
+        <div class="space-y-2.5 pt-2 border-t border-zinc-800">
+          <h2 class="text-sm font-bold text-amber-400">3. Escolha o Dia e o Melhor Horário *</h2>
+          <div id="cp-days-list" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+          <div id="cp-slots-list" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
+        </div>
+
+        <!-- Passo 4: Dados do Cliente -->
+        <form onsubmit="submitClientPortalBooking(event)" class="space-y-3 pt-2 border-t border-zinc-800">
+          <h2 class="text-sm font-bold text-amber-400">4. Seus Dados para Confirmação</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Seu Nome Completo *</label>
+              <input type="text" id="cp-name" required placeholder="Ex: Carlos Eduardo" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Seu WhatsApp *</label>
+              <input type="text" id="cp-phone" required placeholder="(92) 99999-0000" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Data de Nascimento * (presente de aniversário 🎁)</label>
+              <input type="date" id="cp-birth" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">CPF (opcional, para Nota Fiscal)</label>
+              <input type="text" id="cp-cpf" maxlength="14" placeholder="000.000.000-00" oninput="maskCPF(this)" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+          <button type="submit" id="cp-submit-btn" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition">
+            ✓ Confirmar Meu Agendamento
+          </button>
+        </form>
+      </div>
+
+      <!-- Tela de Confirmação do Cliente -->
+      <div id="cp-success-card" class="hidden bg-zinc-900/90 border border-emerald-500/40 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl font-bold">✓</div>
+        <div>
+          <h2 class="text-lg font-extrabold text-emerald-400">Agendamento Confirmado!</h2>
+          <p class="text-xs text-zinc-400 mt-1">Seu horário já foi reservado na agenda da barbearia.</p>
+        </div>
+        <div id="cp-success-summary" class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-left text-xs text-zinc-200 space-y-1.5"></div>
+        <div class="flex flex-col sm:flex-row gap-2 pt-2">
+          <a id="cp-wpp-confirm-link" href="#" target="_blank" rel="noopener" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition text-center">
+            💬 Enviar Comprovante no WhatsApp
+          </a>
+          <button onclick="resetClientPortal()" class="py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-xs transition">
+            Novo Agendamento
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODAL: AGENDAMENTO RÁPIDO NA GRADE ================= -->
+  <div id="modal-quick-book" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <div>
+          <h3 class="font-bold text-sm text-zinc-100">Novo Agendamento Inteligente</h3>
+          <p id="qb-subtitle" class="text-[11px] text-amber-400"></p>
+        </div>
+        <button onclick="closeQuickBookModal()" class="text-zinc-400 hover:text-zinc-100">✕</button>
+      </div>
+      <form onsubmit="handleQuickBookSubmit(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Data *</label>
+            <select id="qb-date" onchange="updateQuickBookPreview()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Barbeiro *</label>
+            <select id="qb-barber" onchange="updateQuickBookPreview()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100">
+              <option value="Rafael">Rafael</option>
+              <option value="Lucas">Lucas</option>
+              <option value="Marcos">Marcos</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Cliente *</label>
+          <select id="qb-client" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">Serviços (marque um ou mais) *</label>
+          <div id="qb-services" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto bg-zinc-950 p-2.5 rounded-xl border border-zinc-800"></div>
+        </div>
+        <!-- Resumo em Tempo Real de Duração e Blocos -->
+        <div id="qb-duration-summary" class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200 space-y-1">
+          <p class="font-bold">⏱️ Selecione os serviços para calcular o tempo</p>
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Horário de Início (apenas horários sem conflito) *</label>
+          <select id="qb-time" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeQuickBookModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-semibold">Cancelar</button>
+          <button type="submit" id="qb-submit-btn" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold">Confirmar Agendamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: DANFSe PADRÃO NACIONAL ================= -->
+  <div id="modal-danfse" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden my-auto">
+      <div class="flex items-center justify-between px-5 py-3 bg-zinc-950 border-b border-zinc-800">
+        <span class="font-bold text-sm text-emerald-400">✓ DANFSe — NFS-e Padrão Nacional (Manaus/AM)</span>
+        <button onclick="closeDanfseModal()" class="text-zinc-400 hover:text-zinc-100">✕</button>
+      </div>
+
+      <div id="danfse-print-area" class="p-5 bg-white text-zinc-900 space-y-4 text-xs">
+        <div class="border-b-2 border-zinc-900 pb-3 flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div id="danfse-logo-box" class="w-10 h-10 rounded-full overflow-hidden border border-zinc-300 shrink-0 hidden"></div>
+            <div>
+              <p class="font-extrabold text-sm uppercase">DANFSe — NFS-e Padrão Nacional</p>
+              <p class="text-[11px] text-zinc-600 font-medium">Prefeitura de Manaus / AM • SEMEF</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <span id="danfse-env-badge" class="px-2 py-0.5 bg-amber-100 text-amber-800 font-bold rounded text-[10px] border border-amber-300">HOMOLOGAÇÃO</span>
+            <p class="font-bold text-sm mt-1">Nº <span id="danfse-numero">000001</span></p>
+          </div>
+        </div>
+
+        <div class="bg-zinc-50 p-3 rounded-lg border border-zinc-200 space-y-0.5">
+          <p class="text-[10px] uppercase font-bold text-zinc-500">Prestador</p>
+          <p id="danfse-prestador" class="font-bold text-zinc-900">BARBERPDV PRO BARBEARIA LTDA — CNPJ: 00.000.000/0001-99</p>
+          <p class="text-zinc-600">Manaus/AM • IM: <span id="danfse-im" class="font-semibold text-zinc-900">Não informada</span> • Emissão: <span id="danfse-datahora" class="font-semibold text-zinc-900"></span></p>
+        </div>
+
+        <div class="bg-zinc-50 p-3 rounded-lg border border-zinc-200">
+          <p class="text-[10px] uppercase font-bold text-zinc-500">Tomador de Serviços</p>
+          <p id="danfse-tomador" class="font-bold text-zinc-900 text-sm"></p>
+          <p id="danfse-cpf" class="text-zinc-600"></p>
+        </div>
+
+        <div>
+          <p class="text-[10px] uppercase font-bold text-zinc-500 mb-1">Discriminação dos Serviços (Item 06.01 - Barbearia)</p>
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="border-b border-zinc-300 text-[11px] text-zinc-600">
+                <th class="py-1">Item</th>
+                <th class="py-1 text-center">Qtd</th>
+                <th class="py-1 text-right">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="danfse-itens" class="divide-y divide-zinc-200"></tbody>
+          </table>
+        </div>
+
+        <div class="border-t border-zinc-300 pt-3 space-y-1">
+          <div class="flex justify-between text-zinc-600">
+            <span>Valor Bruto:</span>
+            <span id="danfse-bruto" class="font-semibold text-zinc-900"></span>
+          </div>
+          <div class="flex justify-between text-emerald-700">
+            <span id="danfse-desconto-motivo">Desconto Incondicional:</span>
+            <span id="danfse-desconto" class="font-bold"></span>
+          </div>
+          <div class="flex justify-between items-baseline pt-2 border-t border-zinc-300 text-sm">
+            <span class="font-bold uppercase">Valor Líquido Tributável</span>
+            <span id="danfse-total" class="font-extrabold text-lg text-zinc-950"></span>
+          </div>
+        </div>
+
+        <div class="flex justify-between text-[11px] text-zinc-600 pt-1">
+          <span>Barbeiro: <strong id="danfse-barbeiro" class="text-zinc-900"></strong></span>
+          <span>Pagamento: <strong id="danfse-pagamento" class="text-zinc-900"></strong></span>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-zinc-950 border-t border-zinc-800 flex justify-end gap-2">
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-semibold">Imprimir DANFSe</button>
+        <button onclick="closeDanfseModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL CONFIRMAÇÃO ================= -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-zinc-100">Confirmar</h3>
+      <p id="confirm-message" class="text-xs text-zinc-400"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-semibold">Cancelar</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOASTS ================= -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ================= JAVASCRIPT ================= -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES E HELPERS DE DATA
+    // =========================================================================
+    const KEYS = {
+      SERVICES: 'barberpdv_v4_services',
+      CLIENTS: 'barberpdv_v4_clients',
+      APPOINTMENTS: 'barberpdv_v4_appointments',
+      SALES: 'barberpdv_v4_sales',
+      CAMPAIGN: 'barberpdv_v4_campaign',
+      NFSE_SEQ: 'barberpdv_v4_nfse_seq',
+      COMMISSION: 'barberpdv_v4_commission',
+      PREP_MARGIN: 'barberpdv_v4_prep_margin',
+      SUPABASE_CFG: 'barberpdv_v4_supabase_cfg',
+      FISCAL_CFG: 'barberpdv_v4_fiscal_cfg',
+      BRAND_CFG: 'barberpdv_v4_brand_cfg',
+      BARBERS: 'barberpdv_v4_barbers',
+      SHOP_WPP: 'barberpdv_v4_shop_wpp',
+      THEME: 'barberpdv_v4_theme'
+    };
+
+    // Conexão padrão pré-configurada da Barbearia dos Top's (Publishable Key é pública por design)
+    const DEFAULT_SUPABASE_CFG = {
+      url: 'https://otcfomvggocysdtlkznd.supabase.co',
+      key: 'sb_publishable__38Jsyk7CN_9t0uHwJuKQw_SvH-R1ZR'
+    };
+
+    const DEFAULT_BARBERS = [
+      { id: 'bar-1', name: 'Rafael', schedule: 'Ter a Sáb • 09h às 19h (blocos de 30 min)' },
+      { id: 'bar-2', name: 'Lucas', schedule: 'Seg a Sáb • 09h às 19h (blocos de 30 min)' },
+      { id: 'bar-3', name: 'Marcos', schedule: 'Qua a Dom • 09h às 19h (blocos de 30 min)' }
+    ];
+
+    function getBarberNames() {
+      return state.barbers.map(b => b.name);
+    }
+
+    function getBarberSchedule(name) {
+      const b = state.barbers.find(x => x.name === name);
+      return b ? b.schedule : '09h às 19h (blocos de 30 min)';
+    }
+
+    // Grade de 30 em 30 minutos das 09:00 às 19:00 (último início às 18:30)
+    const TIME_SLOTS = [
+      '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+      '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
+      '15:00', '15:30', '16:00', '16:30', '17:00', '17:30',
+      '18:00', '18:30'
+    ];
+    const PAYMENT_METHODS = ['PIX', 'Cartão de Crédito', 'Cartão de Débito', 'Dinheiro'];
+
+    // Formata minutos para exibição amigável (ex: 90 -> "1h30", 70 -> "1h10", 30 -> "30 min")
+    function formatDurationLabel(mins) {
+      const m = Math.max(0, Math.round(Number(mins) || 0));
+      if (m === 0) return '0 min';
+      if (m < 60) return `${m} min`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem === 0 ? `${h}h` : `${h}h${String(rem).padStart(2, '0')}`;
+    }
+
+    // Calcula duração real, margem opcional (+10 min) e quantidade de blocos de 30 min necessários
+    function calcServicesDuration(serviceIds) {
+      const rawMins = serviceIds.reduce((acc, id) => {
+        const s = state.services.find(x => x.id === id);
+        return acc + (s ? (Number(s.duration) || 0) : 0);
+      }, 0);
+      const marginMins = (rawMins > 0 && state.prepMargin) ? 10 : 0;
+      const effectiveMins = rawMins + marginMins;
+      const blocks = Math.max(1, Math.ceil(effectiveMins / 30));
+      const reservedMins = blocks * 30;
+      return { rawMins, marginMins, effectiveMins, blocks, reservedMins };
+    }
+
+    // Calcula horário de término a partir do horário de início e quantidade de blocos de 30 min
+    function getEndTime(startTime, blocks) {
+      const [h, m] = startTime.split(':').map(Number);
+      const total = h * 60 + m + (blocks * 30);
+      const endH = Math.floor(total / 60);
+      const endM = total % 60;
+      return `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
+    }
+
+    // Mapeia todos os slots ocupados de um barbeiro em uma data (incluindo blocos de continuação)
+    function getOccupiedSlotMap(dateISO, barber) {
+      const map = {};
+      const list = state.appointments.filter(a => a.date === dateISO && a.barber === barber);
+      list.forEach(apt => {
+        const startIdx = TIME_SLOTS.indexOf(apt.time);
+        if (startIdx === -1) return;
+        const dur = calcServicesDuration(apt.serviceIds);
+        const endTime = getEndTime(apt.time, dur.blocks);
+        for (let i = 0; i < dur.blocks; i++) {
+          const slot = TIME_SLOTS[startIdx + i];
+          if (slot) {
+            map[slot] = {
+              apt,
+              isStart: i === 0,
+              blockIndex: i,
+              totalBlocks: dur.blocks,
+              endTime,
+              rawMins: dur.rawMins,
+              reservedMins: dur.reservedMins
+            };
+          }
+        }
+      });
+      return map;
+    }
+
+    // Regra anti-conflito: verifica se todos os blocos consecutivos cabem no expediente e estão livres
+    function canFitAppointment(dateISO, barber, startTime, blocks) {
+      const startIdx = TIME_SLOTS.indexOf(startTime);
+      if (startIdx === -1 || startIdx + blocks > TIME_SLOTS.length) return false;
+      const occupied = getOccupiedSlotMap(dateISO, barber);
+      for (let i = 0; i < blocks; i++) {
+        if (occupied[TIME_SLOTS[startIdx + i]]) return false;
+      }
+      return true;
+    }
+
+    function getValidStartSlots(dateISO, barber, blocks) {
+      return TIME_SLOTS.filter(t => canFitAppointment(dateISO, barber, t, blocks));
+    }
+
+    function getDateOffsetISO(daysOffset) {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() + daysOffset);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getNext5Days() {
+      const labels = ['Hoje', 'Amanhã'];
+      const days = [];
+      for (let i = 0; i < 5; i++) {
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() + i);
+        const iso = d.toISOString().slice(0, 10);
+        const shortDate = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        const weekday = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+        days.push({ iso, label: labels[i] || weekday.charAt(0).toUpperCase() + weekday.slice(1), shortDate });
+      }
+      return days;
+    }
+
+    // Calcula quantos dias faltam para o próximo aniversário (0 = hoje)
+    function daysUntilBirthday(birthDateStr) {
+      if (!birthDateStr || birthDateStr.length < 10) return 999;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [, mm, dd] = birthDateStr.split('-').map(Number);
+      let nextBday = new Date(today.getFullYear(), mm - 1, dd);
+      nextBday.setHours(0, 0, 0, 0);
+      if (nextBday < today) nextBday.setFullYear(today.getFullYear() + 1);
+      return Math.round((nextBday - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function isClientBirthdayEligible(client) {
+      if (!client) return false;
+      const days = daysUntilBirthday(client.birthDate);
+      return days <= state.campaign.leadDays;
+    }
+
+    function formatBirthBR(str) {
+      if (!str || str.length < 10) return '-';
+      const [y, m, d] = str.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatISODateBR(iso) {
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    const formatBRL = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v) || 0);
+    const formatDateTime = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const formatTimeOnly = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+    function maskCPF(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      input.value = v;
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-zinc-900 border-emerald-500/50 text-emerald-300',
+        error: 'bg-zinc-900 border-rose-500/50 text-rose-300',
+        info: 'bg-zinc-900 border-amber-500/50 text-amber-300'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-current shrink-0"></span><span>${msg}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 2. DADOS INICIAIS PRÉ-CARREGADOS
+    // =========================================================================
+    const DEFAULT_SERVICES = [
+      { id: 'srv-1', name: 'Corte Degradê', price: 45, duration: 30, category: 'Serviço' },
+      { id: 'srv-2', name: 'Barba Completa', price: 35, duration: 40, category: 'Serviço' },
+      { id: 'srv-3', name: 'Combo Corte + Barba', price: 70, duration: 70, category: 'Serviço' },
+      { id: 'srv-4', name: 'Sobrancelha', price: 15, duration: 15, category: 'Serviço' },
+      { id: 'srv-5', name: 'Hidratação', price: 30, duration: 25, category: 'Serviço' },
+      { id: 'srv-6', name: 'Pomada Modeladora', price: 40, duration: 0, category: 'Produto' },
+      { id: 'srv-7', name: 'Óleo de Barba', price: 35, duration: 0, category: 'Produto' }
+    ];
+
+    const DEFAULT_CAMPAIGN = {
+      leadDays: 30,
+      rewardType: '50% de Desconto',
+      template: 'Fala {nome}! Seu aniversário está chegando e você ganhou {premio} aqui na barbearia! Responda para garantir seu horário.'
+    };
+
+    function buildDefaultClients() {
+      const mmdd = (offset) => getDateOffsetISO(offset).slice(5, 10);
+      return [
+        { id: 'cli-1', name: 'Carlos Eduardo', phone: '(92) 99123-4567', cpf: '123.456.789-00', birthDate: `1993-${mmdd(0)}` },
+        { id: 'cli-2', name: 'Matheus Silva', phone: '(92) 98412-9088', cpf: '', birthDate: `1996-${mmdd(15)}` },
+        { id: 'cli-3', name: 'Felipe Amazonas', phone: '(92) 99200-1122', cpf: '987.654.321-11', birthDate: `1991-${mmdd(25)}` },
+        { id: 'cli-4', name: 'Gabriel Rocha', phone: '(92) 98111-3344', cpf: '456.789.123-22', birthDate: `1994-${mmdd(120)}` }
+      ];
+    }
+
+    function buildDefaultAppointments() {
+      const today = getDateOffsetISO(0);
+      return [
+        { id: 'apt-1', date: today, time: '10:00', barber: 'Rafael', clientId: 'cli-1', serviceIds: ['srv-1', 'srv-2'], origin: 'WhatsApp', status: 'Confirmado' },
+        { id: 'apt-2', date: today, time: '14:00', barber: 'Lucas', clientId: 'cli-2', serviceIds: ['srv-3'], origin: 'WhatsApp', status: 'Confirmado' },
+        { id: 'apt-3', date: today, time: '16:00', barber: 'Marcos', clientId: 'cli-4', serviceIds: ['srv-1', 'srv-6'], origin: 'Manual', status: 'Confirmado' }
+      ];
+    }
+
+    // =========================================================================
+    // 3. ESTADO GLOBAL & PERSISTÊNCIA
+    // =========================================================================
+    let state = {
+      activeTab: 'pdv',
+      catalogFilter: 'Todos',
+      agendaDate: getDateOffsetISO(0),
+      agendaBarber: 'Rafael',
+      services: [],
+      clients: [],
+      appointments: [],
+      sales: [],
+      barbers: [...DEFAULT_BARBERS],
+      shopWhatsapp: '5592999990000',
+      campaign: { ...DEFAULT_CAMPAIGN },
+      cart: [],
+      linkedClientId: '',
+      linkedAppointmentId: '',
+      fiscalMode: 'sem_cpf',
+      selectedPayment: 'PIX',
+      nfseSeq: 1,
+      commissionRate: 40,
+      prepMargin: false,
+      wppMessages: [],
+      wppFlow: null,
+      supabaseCfg: { ...DEFAULT_SUPABASE_CFG },
+      fiscalCfg: {
+        razao: 'BARBEARIA DOS TOPS LTDA ME',
+        cnpj: '00.000.000/0001-99',
+        im: '123456-0',
+        env: 'homologacao',
+        endpoint: ''
+      },
+      brandCfg: {
+        name: "Barbearia dos Top's",
+        subtitle: 'Manaus/AM • NFS-e Nacional, Grade & WhatsApp IA',
+        logoSrc: ''
+      },
+      theme: 'dark',
+      cloudConnected: false,
+      clientPortalMode: false,
+      cpSelectedServices: [],
+      cpBarber: '',
+      cpDate: getDateOffsetISO(0),
+      cpTime: ''
+    };
+
+    let sbClient = null;
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        state.services = JSON.parse(localStorage.getItem(KEYS.SERVICES)) || [...DEFAULT_SERVICES];
+        state.clients = JSON.parse(localStorage.getItem(KEYS.CLIENTS)) || buildDefaultClients();
+        state.appointments = JSON.parse(localStorage.getItem(KEYS.APPOINTMENTS)) || buildDefaultAppointments();
+        state.sales = JSON.parse(localStorage.getItem(KEYS.SALES)) || [];
+        const savedBarbers = JSON.parse(localStorage.getItem(KEYS.BARBERS));
+        state.barbers = (Array.isArray(savedBarbers) && savedBarbers.length) ? savedBarbers : [...DEFAULT_BARBERS];
+        state.agendaBarber = state.barbers[0].name;
+        state.cpBarber = state.barbers[0].name;
+        state.shopWhatsapp = localStorage.getItem(KEYS.SHOP_WPP) || '5592999990000';
+        state.campaign = JSON.parse(localStorage.getItem(KEYS.CAMPAIGN)) || { ...DEFAULT_CAMPAIGN };
+        state.nfseSeq = parseInt(localStorage.getItem(KEYS.NFSE_SEQ), 10) || 1;
+        state.commissionRate = parseFloat(localStorage.getItem(KEYS.COMMISSION)) || 40;
+        state.prepMargin = localStorage.getItem(KEYS.PREP_MARGIN) === 'true';
+        const savedSb = JSON.parse(localStorage.getItem(KEYS.SUPABASE_CFG));
+        if (savedSb && savedSb.url && savedSb.key) {
+          state.supabaseCfg = savedSb;
+        } else {
+          state.supabaseCfg = { ...DEFAULT_SUPABASE_CFG };
+        }
+        const savedFiscal = JSON.parse(localStorage.getItem(KEYS.FISCAL_CFG));
+        if (savedFiscal) state.fiscalCfg = { ...state.fiscalCfg, ...savedFiscal };
+        const savedBrand = JSON.parse(localStorage.getItem(KEYS.BRAND_CFG));
+        if (savedBrand) state.brandCfg = { ...state.brandCfg, ...savedBrand };
+        const savedTheme = localStorage.getItem(KEYS.THEME);
+        if (savedTheme === 'light' || savedTheme === 'dark') state.theme = savedTheme;
+      } catch (e) {
+        state.services = [...DEFAULT_SERVICES];
+        state.clients = buildDefaultClients();
+        state.appointments = buildDefaultAppointments();
+        state.sales = [];
+        state.barbers = [...DEFAULT_BARBERS];
+        state.campaign = { ...DEFAULT_CAMPAIGN };
+      }
+    }
+
+    function saveAll(skipCloudSync = false) {
+      try {
+        localStorage.setItem(KEYS.SERVICES, JSON.stringify(state.services));
+        localStorage.setItem(KEYS.CLIENTS, JSON.stringify(state.clients));
+        localStorage.setItem(KEYS.APPOINTMENTS, JSON.stringify(state.appointments));
+        localStorage.setItem(KEYS.SALES, JSON.stringify(state.sales));
+        localStorage.setItem(KEYS.BARBERS, JSON.stringify(state.barbers));
+        localStorage.setItem(KEYS.SHOP_WPP, state.shopWhatsapp || '');
+        localStorage.setItem(KEYS.CAMPAIGN, JSON.stringify(state.campaign));
+        localStorage.setItem(KEYS.NFSE_SEQ, String(state.nfseSeq));
+        localStorage.setItem(KEYS.COMMISSION, String(state.commissionRate));
+        localStorage.setItem(KEYS.PREP_MARGIN, String(state.prepMargin));
+        localStorage.setItem(KEYS.FISCAL_CFG, JSON.stringify(state.fiscalCfg));
+        localStorage.setItem(KEYS.BRAND_CFG, JSON.stringify(state.brandCfg));
+        localStorage.setItem(KEYS.THEME, state.theme);
+      } catch (e) { console.error(e); }
+
+      if (!skipCloudSync && state.cloudConnected && sbClient) {
+        syncToSupabase(true);
+      }
+    }
+
+    function updateBadges() {
+      const cartQty = state.cart.reduce((a, b) => a + b.qty, 0);
+      const pendingAppts = state.appointments.filter(a => a.status !== 'Concluído').length;
+      const eligibleCount = state.clients.filter(c => isClientBirthdayEligible(c)).length;
+
+      document.getElementById('badge-cart').textContent = cartQty;
+      document.getElementById('badge-agenda').textContent = pendingAppts;
+      document.getElementById('badge-clientes').textContent = state.clients.length;
+      document.getElementById('badge-servicos').textContent = state.services.length;
+      document.getElementById('badge-vendas').textContent = state.sales.length;
+
+      const pill = document.getElementById('header-bday-pill');
+      if (eligibleCount > 0) {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        document.getElementById('header-bday-text').textContent = `${eligibleCount} na janela de aniversário`;
+      } else {
+        pill.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 4. NAVEGAÇÃO
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`section-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-amber-500', 'text-zinc-950', 'shadow-md');
+        b.classList.add('text-zinc-400', 'hover:text-zinc-100', 'hover:bg-zinc-800/60');
+      });
+      const active = document.getElementById(`tab-btn-${tab}`);
+      active.classList.remove('text-zinc-400', 'hover:text-zinc-100', 'hover:bg-zinc-800/60');
+      active.classList.add('bg-amber-500', 'text-zinc-950', 'shadow-md');
+
+      if (tab === 'pdv') { renderCatalog(); renderPdvClientSelect(); renderCart(); }
+      if (tab === 'agenda') renderAgenda();
+      if (tab === 'clientes') renderClients();
+      if (tab === 'whatsapp') renderWppMessages();
+      if (tab === 'servicos') renderServicesTable();
+      if (tab === 'fechamento') renderFechamento();
+      if (tab === 'config') renderConfigTab();
+    }
+
+    // =========================================================================
+    // 5. ABA 1: CAIXA / PDV
+    // =========================================================================
+    function setCatalogFilter(cat) {
+      state.catalogFilter = cat;
+      document.querySelectorAll('.catalog-filter-btn').forEach(b => {
+        b.classList.remove('bg-amber-500', 'text-zinc-950');
+        b.classList.add('text-zinc-400', 'hover:text-zinc-100');
+      });
+      const el = document.getElementById(`filter-${cat}`);
+      if (el) { el.classList.remove('text-zinc-400'); el.classList.add('bg-amber-500', 'text-zinc-950'); }
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById('pdv-catalog-grid');
+      const q = (document.getElementById('catalog-search').value || '').toLowerCase();
+      const list = state.services.filter(s => (state.catalogFilter === 'Todos' || s.category === state.catalogFilter) && s.name.toLowerCase().includes(q));
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full bg-zinc-900/60 border border-dashed border-zinc-800 rounded-2xl p-8 text-center text-xs text-zinc-400">Nenhum item encontrado.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(item => `
+        <button onclick="addToCart('${item.id}')" class="group text-left bg-zinc-900/90 hover:bg-zinc-800/90 border border-zinc-800 hover:border-amber-500/60 rounded-2xl p-4 transition-all active:scale-[0.98] flex flex-col justify-between min-h-[110px]">
+          <div class="flex items-center justify-between gap-1 w-full">
+            <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md border ${item.category === 'Produto' ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}">${item.category}</span>
+            ${item.duration > 0 ? `<span class="text-[10px] font-medium text-zinc-400">⏱️ ${item.duration} min</span>` : ''}
+          </div>
+          <div class="mt-3">
+            <h4 class="font-semibold text-sm text-zinc-100 group-hover:text-amber-300 transition">${item.name}</h4>
+            <p class="text-base font-extrabold text-amber-400 mt-1">${formatBRL(item.price)}</p>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function renderPdvClientSelect() {
+      const sel = document.getElementById('pdv-client-select');
+      sel.innerHTML = `<option value="">— Cliente Avulso —</option>` +
+        state.clients.map(c => {
+          const days = daysUntilBirthday(c.birthDate);
+          const tag = days === 0 ? ' 🎂 (HOJE)' : (days <= state.campaign.leadDays ? ` 🎁 (em ${days}d)` : '');
+          return `<option value="${c.id}">${c.name}${tag}</option>`;
+        }).join('');
+      sel.value = state.linkedClientId || '';
+    }
+
+    function onSelectPdvClient(clientId) {
+      state.linkedClientId = clientId;
+      const client = state.clients.find(c => c.id === clientId);
+      const banner = document.getElementById('pdv-bday-banner');
+      const toggle = document.getElementById('pdv-bday-toggle');
+
+      if (client) {
+        if (client.cpf) {
+          setFiscalMode('com_cpf');
+          document.getElementById('input-cpf').value = client.cpf;
+          document.getElementById('input-cliente-nome').value = client.name;
+        } else {
+          setFiscalMode('sem_cpf');
+          document.getElementById('input-cpf').value = '';
+          document.getElementById('input-cliente-nome').value = client.name;
+        }
+
+        if (isClientBirthdayEligible(client)) {
+          banner.classList.remove('hidden');
+          toggle.checked = true;
+          document.getElementById('pdv-bday-title').textContent = `🎉 Promoção de Aniversário Aplicada (${state.campaign.rewardType})`;
+          document.getElementById('pdv-bday-toggle-label').textContent = `Aplicar benefício: ${state.campaign.rewardType}`;
+          showToast(`🎁 Benefício "${state.campaign.rewardType}" ativado para ${client.name}!`, 'success');
+        } else {
+          banner.classList.add('hidden');
+          toggle.checked = false;
+        }
+      } else {
+        banner.classList.add('hidden');
+        toggle.checked = false;
+        setFiscalMode('sem_cpf');
+        document.getElementById('input-cpf').value = '';
+        document.getElementById('input-cliente-nome').value = '';
+      }
+      renderCartTotals();
+    }
+
+    function addToCart(serviceId, silent = false) {
+      const srv = state.services.find(s => s.id === serviceId);
+      if (!srv) return;
+      const existing = state.cart.find(c => c.id === serviceId);
+      if (existing) existing.qty += 1;
+      else state.cart.push({ id: srv.id, name: srv.name, price: srv.price, duration: Number(srv.duration) || 0, qty: 1 });
+      renderCart();
+      updateBadges();
+      if (!silent) showToast(`"${srv.name}" adicionado`, 'info');
+    }
+
+    function updateCartQty(id, delta) {
+      const item = state.cart.find(c => c.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) state.cart = state.cart.filter(c => c.id !== id);
+      renderCart();
+      updateBadges();
+    }
+
+    function clearCart() {
+      state.cart = [];
+      state.linkedClientId = '';
+      state.linkedAppointmentId = '';
+      document.getElementById('pdv-client-select').value = '';
+      document.getElementById('pdv-bday-banner').classList.add('hidden');
+      document.getElementById('pdv-bday-toggle').checked = false;
+      document.getElementById('input-desconto').value = '';
+      document.getElementById('input-valor-recebido').value = '';
+      document.getElementById('input-cpf').value = '';
+      document.getElementById('input-cliente-nome').value = '';
+      setFiscalMode('sem_cpf');
+      renderCart();
+      updateBadges();
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      if (!state.cart.length) {
+        container.innerHTML = `<div class="py-5 text-center border border-dashed border-zinc-800 rounded-xl bg-zinc-950/50 text-xs text-zinc-500">Comanda vazia. Selecione serviços ou envie da Agenda.</div>`;
+      } else {
+        container.innerHTML = state.cart.map(item => `
+          <div class="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-xl p-2.5">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold text-zinc-100 truncate">${item.name}</p>
+              <p class="text-[11px] text-amber-400">${formatBRL(item.price)} un.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-bold">-</button>
+              <span class="w-5 text-center text-xs font-bold">${item.qty}</span>
+              <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-bold">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      renderCartTotals();
+    }
+
+    function getCartTotals() {
+      const subtotal = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+      const client = state.clients.find(c => c.id === state.linkedClientId);
+      const applyPromo = client && isClientBirthdayEligible(client) && document.getElementById('pdv-bday-toggle').checked;
+
+      let discount = 0;
+      let discountReason = 'Desconto Incondicional';
+
+      if (applyPromo) {
+        const reward = state.campaign.rewardType;
+        discountReason = `Promoção Aniversário (${reward})`;
+        if (reward === '50% de Desconto') {
+          discount = subtotal * 0.5;
+        } else if (reward === 'Corte Grátis') {
+          const corte = state.cart.find(i => i.name.toLowerCase().includes('corte'));
+          discount = corte ? Math.min(corte.price, 45) : Math.min(subtotal, 45);
+        } else if (reward === 'Barba Grátis') {
+          const barba = state.cart.find(i => i.name.toLowerCase().includes('barba'));
+          discount = barba ? Math.min(barba.price, 35) : Math.min(subtotal, 35);
+        } else if (reward === 'R$ 30 de Desconto') {
+          discount = Math.min(subtotal, 30);
+        }
+      } else {
+        const raw = parseFloat(document.getElementById('input-desconto').value) || 0;
+        const tipo = document.getElementById('select-desconto-tipo').value;
+        discount = tipo === '%' ? subtotal * (Math.min(100, Math.max(0, raw)) / 100) : Math.max(0, raw);
+      }
+
+      discount = Math.min(discount, subtotal);
+      const total = Math.max(0, subtotal - discount);
+      return { subtotal, discount, total, discountReason };
+    }
+
+    function renderCartTotals() {
+      const { subtotal, discount, total, discountReason } = getCartTotals();
+      document.getElementById('cart-subtotal').textContent = formatBRL(subtotal);
+      document.getElementById('cart-discount-label').textContent = discountReason;
+      document.getElementById('cart-discount-display').textContent = `- ${formatBRL(discount)}`;
+      document.getElementById('cart-total').textContent = formatBRL(total);
+
+      if (state.selectedPayment === 'Dinheiro') {
+        const rec = parseFloat(document.getElementById('input-valor-recebido').value) || 0;
+        document.getElementById('display-troco').textContent = formatBRL(Math.max(0, rec - total));
+      }
+    }
+
+    function setFiscalMode(mode) {
+      state.fiscalMode = mode;
+      const bSem = document.getElementById('btn-fiscal-sem-cpf');
+      const bCom = document.getElementById('btn-fiscal-com-cpf');
+      const fields = document.getElementById('fiscal-cpf-fields');
+      if (mode === 'sem_cpf') {
+        bSem.className = 'px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-amber-500/20 border-amber-500 text-amber-300';
+        bCom.className = 'px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-zinc-900 border-zinc-800 text-zinc-400';
+        fields.classList.add('hidden');
+      } else {
+        bCom.className = 'px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-amber-500/20 border-amber-500 text-amber-300';
+        bSem.className = 'px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition text-center bg-zinc-900 border-zinc-800 text-zinc-400';
+        fields.classList.remove('hidden');
+      }
+    }
+
+    function selectPayment(method) {
+      state.selectedPayment = method;
+      document.querySelectorAll('.pay-btn').forEach(b => {
+        b.classList.remove('bg-amber-500/20', 'border-amber-500', 'text-amber-300');
+        b.classList.add('bg-zinc-950', 'border-zinc-800', 'text-zinc-400');
+      });
+      const active = document.getElementById(`pay-btn-${method}`);
+      if (active) {
+        active.classList.remove('bg-zinc-950', 'border-zinc-800', 'text-zinc-400');
+        active.classList.add('bg-amber-500/20', 'border-amber-500', 'text-amber-300');
+      }
+      document.getElementById('cash-change-box').classList.toggle('hidden', method !== 'Dinheiro');
+      renderCartTotals();
+    }
+
+    function finalizeSale() {
+      if (!state.cart.length) {
+        showToast('Adicione pelo menos um item à comanda.', 'error');
+        return;
+      }
+
+      const cpfVal = document.getElementById('input-cpf').value.trim();
+      const nameVal = document.getElementById('input-cliente-nome').value.trim();
+
+      if (state.fiscalMode === 'com_cpf' && cpfVal.replace(/\D/g, '').length !== 11) {
+        showToast('Informe um CPF válido (11 dígitos) ou selecione "Consumidor não identificado".', 'error');
+        return;
+      }
+
+      const { subtotal, discount, total, discountReason } = getCartTotals();
+      const barber = document.getElementById('select-barbeiro').value;
+      const nfseNumber = String(state.nfseSeq).padStart(6, '0');
+
+      const sale = {
+        id: 'sale-' + Date.now(),
+        nfseNumber,
+        createdAt: new Date().toISOString(),
+        barber,
+        items: state.cart.map(i => ({ ...i })),
+        totalMinutes: state.cart.reduce((acc, i) => acc + ((Number(i.duration) || 0) * i.qty), 0),
+        subtotal,
+        discount,
+        discountReason,
+        total,
+        paymentMethod: state.selectedPayment,
+        fiscalMode: state.fiscalMode,
+        cpf: state.fiscalMode === 'com_cpf' ? cpfVal : '',
+        clientName: state.fiscalMode === 'com_cpf' ? (nameVal || 'Consumidor Identificado') : (nameVal || 'Consumidor não identificado')
+      };
+
+      if (state.linkedAppointmentId) {
+        const apt = state.appointments.find(a => a.id === state.linkedAppointmentId);
+        if (apt) apt.status = 'Concluído';
+      }
+
+      state.sales.unshift(sale);
+      state.nfseSeq += 1;
+      saveAll();
+      updateBadges();
+      clearCart();
+      openDanfseModal(sale);
+      showToast(`Venda finalizada! NFS-e nº ${nfseNumber} emitida.`, 'success');
+    }
+
+    // =========================================================================
+    // 6. ABA 2: AGENDAMENTOS & GRADE
+    // =========================================================================
+    function togglePrepMargin(checked) {
+      state.prepMargin = checked;
+      saveAll();
+      renderAgenda();
+      showToast(checked ? 'Margem de +10 min (limpeza/preparo) ativada!' : 'Margem de +10 min desativada.', 'info');
+    }
+
+    function setAgendaDate(iso) {
+      state.agendaDate = iso;
+      renderAgenda();
+    }
+
+    function setAgendaBarber(barber) {
+      state.agendaBarber = barber;
+      renderAgenda();
+    }
+
+    function renderAgenda() {
+      const toggleEl = document.getElementById('toggle-prep-margin');
+      if (toggleEl) toggleEl.checked = state.prepMargin;
+
+      // Garante que o barbeiro selecionado existe
+      if (!state.barbers.some(b => b.name === state.agendaBarber) && state.barbers.length) {
+        state.agendaBarber = state.barbers[0].name;
+      }
+
+      // Renderiza botões dinâmicos de barbeiros
+      const barbersBar = document.getElementById('agenda-barbers-bar');
+      if (barbersBar) {
+        barbersBar.innerHTML = state.barbers.map(b => {
+          const isAct = state.agendaBarber === b.name;
+          return `<button onclick="setAgendaBarber('${b.name.replace(/'/g, "\\'")}')" class="agenda-barber-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${isAct ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'}">✂️ ${b.name}</button>`;
+        }).join('');
+      }
+
+      const days = getNext5Days();
+      document.getElementById('agenda-days-bar').innerHTML = days.map(d => {
+        const active = state.agendaDate === d.iso;
+        return `
+          <button onclick="setAgendaDate('${d.iso}')" class="px-3 py-2 rounded-xl border text-center transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400 font-bold' : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-600'}">
+            <span class="block text-xs">${d.label}</span>
+            <span class="block text-[11px] ${active ? 'text-zinc-900' : 'text-zinc-500'}">${d.shortDate}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('agenda-grid-title').textContent = `Grade de ${state.agendaBarber} — ${formatISODateBR(state.agendaDate)}`;
+      document.getElementById('agenda-barber-schedule').textContent = getBarberSchedule(state.agendaBarber);
+
+      const occupiedMap = getOccupiedSlotMap(state.agendaDate, state.agendaBarber);
+      document.getElementById('agenda-slots-grid').innerHTML = TIME_SLOTS.map(time => {
+        const occ = occupiedMap[time];
+        if (!occ) {
+          return `
+            <button onclick="openQuickBookModal('${state.agendaDate}', '${time}', '${state.agendaBarber}')" class="text-left bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-xl p-2.5 transition">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-xs text-emerald-300">${time}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Livre</span>
+              </div>
+              <p class="text-[10px] text-zinc-400 mt-1.5">+ Agendar</p>
+            </button>
+          `;
+        }
+        const cli = state.clients.find(c => c.id === occ.apt.clientId) || { name: 'Cliente' };
+        const srvs = occ.apt.serviceIds.map(id => (state.services.find(s => s.id === id) || {}).name).filter(Boolean).join(' + ');
+
+        if (occ.isStart) {
+          return `
+            <div class="bg-zinc-950 border border-amber-500/50 rounded-xl p-2.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-extrabold text-xs text-amber-400">${time}–${occ.endTime}</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${occ.apt.status === 'Concluído' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${occ.totalBlocks} blc</span>
+              </div>
+              <p class="text-xs font-semibold text-zinc-100 truncate mt-1">${cli.name}</p>
+              <p class="text-[10px] text-zinc-400 truncate">${srvs} (${occ.rawMins}m)</p>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="bg-zinc-950/60 border border-dashed border-amber-500/30 rounded-xl p-2.5 opacity-85">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-bold text-xs text-zinc-400">${time}</span>
+                <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-amber-300">↳ Continuação</span>
+              </div>
+              <p class="text-[11px] font-medium text-zinc-300 truncate mt-1">${cli.name}</p>
+              <p class="text-[10px] text-zinc-500">Bloco ${occ.blockIndex + 1}/${occ.totalBlocks} • até ${occ.endTime}</p>
+            </div>
+          `;
+        }
+      }).join('');
+
+      // Lista de agendamentos do dia selecionado
+      document.getElementById('agenda-list-title').textContent = `Todos os Agendamentos em ${formatISODateBR(state.agendaDate)}`;
+      const dayAppts = state.appointments
+        .filter(a => a.date === state.agendaDate)
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      const listEl = document.getElementById('agenda-list');
+      if (!dayAppts.length) {
+        listEl.innerHTML = `<div class="col-span-full bg-zinc-900/60 border border-dashed border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-400">Nenhum agendamento para esta data. Clique em um horário livre acima.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = dayAppts.map(apt => {
+        const cli = state.clients.find(c => c.id === apt.clientId) || { name: 'Cliente', phone: '-', cpf: '' };
+        const eligible = isClientBirthdayEligible(cli);
+        const srvs = apt.serviceIds.map(id => state.services.find(s => s.id === id)).filter(Boolean);
+        const dur = calcServicesDuration(apt.serviceIds);
+        const endTime = getEndTime(apt.time, dur.blocks);
+        return `
+          <div class="bg-zinc-900/90 border ${eligible ? 'border-emerald-500/40' : 'border-zinc-800'} rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 font-extrabold text-amber-400 text-xs whitespace-nowrap">${apt.time} – ${endTime}</span>
+                <div>
+                  <h4 class="font-bold text-sm text-zinc-100">${cli.name}</h4>
+                  <p class="text-[11px] text-zinc-400">✂️ ${apt.barber} • ⏱️ ${dur.rawMins} min (reserva ${formatDurationLabel(dur.reservedMins)}) • ${apt.origin === 'WhatsApp' ? '💬 WPP' : '📝 Manual'}</p>
+                </div>
+              </div>
+              ${eligible ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">🎁 ${state.campaign.rewardType}</span>` : ''}
+            </div>
+            <p class="text-xs text-zinc-300 bg-zinc-950 px-3 py-2 rounded-xl border border-zinc-800">${srvs.map(s => `${s.name} (${s.duration}m)`).join(' + ')}</p>
+            ${apt.status !== 'Concluído' ? `
+              <button onclick="sendAppointmentToCashier('${apt.id}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold text-xs transition">
+                Enviar para o Caixa →
+              </button>
+            ` : `<span class="text-xs text-emerald-400 font-semibold text-center">✓ Atendimento Concluído e Faturado</span>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    let qbPreferredTime = '';
+
+    function openQuickBookModal(date, time, barber) {
+      qbPreferredTime = time || '';
+      const days = getNext5Days();
+      document.getElementById('qb-date').innerHTML = days.map(d => `<option value="${d.iso}">${d.label} (${d.shortDate})</option>`).join('');
+      document.getElementById('qb-date').value = date || state.agendaDate;
+      populateBarberSelects();
+      document.getElementById('qb-barber').value = barber || state.agendaBarber;
+
+      document.getElementById('qb-client').innerHTML = state.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      document.getElementById('qb-services').innerHTML = state.services.filter(s => s.category === 'Serviço').map(s => `
+        <label class="flex items-center justify-between gap-2 text-xs text-zinc-200 cursor-pointer bg-zinc-900/70 px-2.5 py-1.5 rounded-lg border border-zinc-800 hover:border-amber-500/40">
+          <span class="flex items-center gap-2 truncate">
+            <input type="checkbox" name="qb-srv" value="${s.id}" onchange="updateQuickBookPreview()" class="rounded bg-zinc-900 border-zinc-700 text-amber-500" />
+            <span class="truncate">${s.name}</span>
+          </span>
+          <span class="text-[10px] text-amber-400 font-semibold shrink-0">${s.duration}m</span>
+        </label>
+      `).join('');
+
+      updateQuickBookPreview();
+      const m = document.getElementById('modal-quick-book');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function updateQuickBookPreview() {
+      const date = document.getElementById('qb-date').value;
+      const barber = document.getElementById('qb-barber').value;
+      const serviceIds = Array.from(document.querySelectorAll('input[name="qb-srv"]:checked')).map(el => el.value);
+      const summaryEl = document.getElementById('qb-duration-summary');
+      const timeSel = document.getElementById('qb-time');
+      const submitBtn = document.getElementById('qb-submit-btn');
+
+      document.getElementById('qb-subtitle').textContent = `${barber} • ${formatISODateBR(date)}`;
+
+      const dur = serviceIds.length ? calcServicesDuration(serviceIds) : { rawMins: 0, marginMins: 0, effectiveMins: 0, blocks: 1, reservedMins: 30 };
+      if (!serviceIds.length) {
+        summaryEl.innerHTML = `<p class="font-bold">⏱️ Marque um ou mais serviços acima</p><p class="text-[11px] text-zinc-400">O sistema calcula automaticamente os blocos de 30 min necessários.</p>`;
+      } else {
+        const marginTxt = dur.marginMins ? ` + ${dur.marginMins} min preparo` : '';
+        summaryEl.innerHTML = `
+          <p class="font-bold text-amber-300">⏱️ Tempo estimado: ${dur.rawMins} min${marginTxt}</p>
+          <p class="text-[11px] text-zinc-200">Reserva na agenda: <strong>${formatDurationLabel(dur.reservedMins)} (${dur.blocks} bloco${dur.blocks > 1 ? 's' : ''} de 30 min)</strong></p>
+        `;
+      }
+
+      const validSlots = getValidStartSlots(date, barber, dur.blocks);
+      if (!validSlots.length) {
+        timeSel.innerHTML = `<option value="">Nenhum horário comporta ${dur.blocks} blocos seguidos</option>`;
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        timeSel.innerHTML = validSlots.map(t => `<option value="${t}">${t} até ${getEndTime(t, dur.blocks)} (${dur.blocks} blc)</option>`).join('');
+        if (qbPreferredTime && validSlots.includes(qbPreferredTime)) timeSel.value = qbPreferredTime;
+      }
+    }
+
+    function closeQuickBookModal() {
+      const m = document.getElementById('modal-quick-book');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleQuickBookSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById('qb-date').value;
+      const time = document.getElementById('qb-time').value;
+      const barber = document.getElementById('qb-barber').value;
+      const clientId = document.getElementById('qb-client').value;
+      const serviceIds = Array.from(document.querySelectorAll('input[name="qb-srv"]:checked')).map(el => el.value);
+      if (!serviceIds.length) { showToast('Selecione pelo menos um serviço.', 'error'); return; }
+      const dur = calcServicesDuration(serviceIds);
+      if (!canFitAppointment(date, barber, time, dur.blocks)) {
+        showToast('Conflito de horário! Escolha outro início.', 'error');
+        return;
+      }
+
+      state.appointments.push({ id: 'apt-' + Date.now(), date, time, barber, clientId, serviceIds, origin: 'Manual', status: 'Confirmado' });
+      saveAll();
+      updateBadges();
+      closeQuickBookModal();
+      renderAgenda();
+      showToast(`Agendado ${time}–${getEndTime(time, dur.blocks)} (${dur.blocks} blocos)!`, 'success');
+    }
+
+    function sendAppointmentToCashier(aptId) {
+      const apt = state.appointments.find(a => a.id === aptId);
+      if (!apt) return;
+      clearCart();
+      state.linkedAppointmentId = apt.id;
+      apt.serviceIds.forEach(sid => addToCart(sid, true));
+      document.getElementById('select-barbeiro').value = apt.barber;
+      switchTab('pdv');
+      renderPdvClientSelect();
+      document.getElementById('pdv-client-select').value = apt.clientId;
+      onSelectPdvClient(apt.clientId);
+      showToast('Agendamento carregado no caixa!', 'success');
+    }
+
+    // =========================================================================
+    // 7. ABA 3: CLIENTES & CAMPANHA DE ANIVERSÁRIO
+    // =========================================================================
+    function saveCampaignConfig(e) {
+      e.preventDefault();
+      state.campaign.leadDays = parseInt(document.getElementById('camp-lead-days').value, 10);
+      state.campaign.rewardType = document.getElementById('camp-reward-type').value;
+      state.campaign.template = document.getElementById('camp-template').value.trim() || DEFAULT_CAMPAIGN.template;
+      saveAll();
+      updateBadges();
+      renderClients();
+      showToast('Campanha de Aniversário salva!', 'success');
+    }
+
+    function renderClients() {
+      document.getElementById('camp-lead-days').value = String(state.campaign.leadDays);
+      document.getElementById('camp-reward-type').value = state.campaign.rewardType;
+      document.getElementById('camp-template').value = state.campaign.template;
+
+      const eligibleCount = state.clients.filter(c => isClientBirthdayEligible(c)).length;
+      document.getElementById('campaign-eligible-badge').textContent = `${eligibleCount} elegível(is) agora`;
+
+      const q = (document.getElementById('client-search').value || '').toLowerCase();
+      const filtered = state.clients.filter(c =>
+        c.name.toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q) || (c.cpf || '').toLowerCase().includes(q)
+      );
+
+      document.getElementById('clients-table-body').innerHTML = filtered.map(c => {
+        const days = daysUntilBirthday(c.birthDate);
+        const eligible = days <= state.campaign.leadDays;
+        let badge = '';
+        if (days === 0) badge = `<span class="ml-1.5 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">🎂 Aniversariante Hoje</span>`;
+        else if (eligible) badge = `<span class="ml-1.5 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">🎁 Aniversário em ${days} dia${days > 1 ? 's' : ''}</span>`;
+
+        return `
+          <tr class="hover:bg-zinc-800/40">
+            <td class="py-2.5 px-2">
+              <span class="font-semibold text-zinc-100">${c.name}</span>${badge}
+            </td>
+            <td class="py-2.5 px-2 text-zinc-300">
+              <p>${c.phone}</p>
+              <p class="text-[11px] text-zinc-500">${c.cpf || 'Sem CPF'}</p>
+            </td>
+            <td class="py-2.5 px-2 text-zinc-300">${formatBirthBR(c.birthDate)}</td>
+            <td class="py-2.5 px-2 text-right whitespace-nowrap">
+              <div class="inline-flex gap-1">
+                ${eligible ? `<button onclick="sendCampaignMsgToClient('${c.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Enviar Aviso no WhatsApp</button>` : ''}
+                <button onclick="deleteClient('${c.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="4" class="py-6 text-center text-zinc-500">Nenhum cliente encontrado.</td></tr>`;
+    }
+
+    function handleClientSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('client-name').value.trim();
+      const phone = document.getElementById('client-phone').value.trim();
+      const birthDate = document.getElementById('client-birth').value;
+      const cpf = document.getElementById('client-cpf').value.trim();
+
+      state.clients.unshift({ id: 'cli-' + Date.now(), name, phone, birthDate, cpf });
+      saveAll();
+      updateBadges();
+      resetClientForm();
+      renderClients();
+      showToast('Cliente cadastrado!', 'success');
+    }
+
+    function resetClientForm() {
+      document.getElementById('client-form').reset();
+    }
+
+    function deleteClient(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      openConfirmModal('Excluir cliente', `Remover "${c.name}" do cadastro?`, () => {
+        state.clients = state.clients.filter(x => x.id !== id);
+        saveAll();
+        updateBadges();
+        renderClients();
+        showToast('Cliente removido.', 'info');
+      });
+    }
+
+    function buildCampaignMessage(client) {
+      return state.campaign.template
+        .replace(/\{nome\}/gi, client.name.split(' ')[0])
+        .replace(/\{premio\}/gi, state.campaign.rewardType);
+    }
+
+    function sendCampaignMsgToClient(clientId) {
+      const c = state.clients.find(x => x.id === clientId);
+      if (!c) return;
+      switchTab('whatsapp');
+      pushWppMsg('bot', `🎁 [Campanha de Aniversário → ${c.name}]\n\n${buildCampaignMessage(c)}`, [
+        { label: '📅 Quero agendar meu presente!', action: 'start_booking' }
+      ]);
+      showToast(`Aviso enviado para ${c.name} no WhatsApp!`, 'success');
+    }
+
+    function dispatchAllEligibleBirthdays() {
+      const list = state.clients.filter(c => isClientBirthdayEligible(c));
+      if (!list.length) { showToast('Nenhum cliente elegível na janela configurada.', 'info'); return; }
+      list.forEach(c => {
+        pushWppMsg('bot', `📢 [Disparo Automático → ${c.name}]\n${buildCampaignMessage(c)}`);
+      });
+      showToast(`Campanha disparada para ${list.length} cliente(s)!`, 'success');
+    }
+
+    // =========================================================================
+    // 8. ABA 4: WHATSAPP IA (FLUXO GUIADO CONECTADO À GRADE REAL)
+    // =========================================================================
+    function initWppChat() {
+      state.wppFlow = null;
+      const shopName = state.brandCfg.name || "Barbearia dos Top's";
+      state.wppMessages = [{
+        from: 'bot',
+        text: `Fala, chefe! 💈 Bem-vindo à ${shopName} (Manaus/AM). Clique abaixo ou digite para agendar seu horário consultando nossa agenda em tempo real!`,
+        time: formatTimeOnly(new Date().toISOString()),
+        buttons: [{ label: '📅 Quero agendar um horário', action: 'start_booking' }]
+      }];
+    }
+
+    function resetWppChat() {
+      initWppChat();
+      renderWppMessages();
+    }
+
+    function pushWppMsg(from, text, buttons = []) {
+      state.wppMessages.push({ from, text, buttons, time: formatTimeOnly(new Date().toISOString()) });
+      renderWppMessages();
+    }
+
+    function renderWppMessages() {
+      const box = document.getElementById('wpp-messages');
+      box.innerHTML = state.wppMessages.map((m, idx) => {
+        const isClient = m.from === 'client';
+        const isLast = idx === state.wppMessages.length - 1;
+        const btnsHtml = (!isClient && isLast && m.buttons && m.buttons.length) ? `
+          <div class="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-zinc-700/50">
+            ${m.buttons.map(b => `<button onclick="handleWppButton('${b.action}', '${(b.value || '').replace(/'/g, '')}', '${b.label.replace(/'/g, '')}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 text-[11px] font-semibold transition">${b.label}</button>`).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <div class="flex ${isClient ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[86%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow ${isClient ? 'bg-[#005c4b] text-zinc-100 rounded-tr-sm wpp-client-bubble' : 'bg-[#202c33] text-zinc-100 rounded-tl-sm wpp-bot-bubble'}">
+              <p class="whitespace-pre-line">${m.text}</p>
+              ${btnsHtml}
+              <div class="text-[10px] text-right mt-1 ${isClient ? 'text-emerald-200/70' : 'text-zinc-400'}">${m.time} ${isClient ? '✓✓' : ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function startWppBookingFlow() {
+      pushWppMsg('client', 'Quero agendar um horário');
+      state.wppFlow = { step: 'choose_service', serviceIds: [] };
+      const srvBtns = [
+        { label: '🔥 Corte Degradê + Barba Completa (70 min)', action: 'pick_combo', value: 'srv-1,srv-2' },
+        ...state.services.filter(s => s.category === 'Serviço').map(s => ({
+          label: `${s.name} (${s.duration}m • ${formatBRL(s.price)})`,
+          action: 'pick_service',
+          value: s.id
+        }))
+      ];
+      pushWppMsg('bot', 'Show! Qual serviço (ou combo) você deseja fazer?', srvBtns);
+    }
+
+    function handleWppButton(action, value, label) {
+      if (action === 'start_booking') { startWppBookingFlow(); return; }
+
+      pushWppMsg('client', label);
+
+      if (action === 'pick_combo' || action === 'pick_service') {
+        const ids = action === 'pick_combo' ? value.split(',') : [value];
+        state.wppFlow = { step: 'choose_barber', serviceIds: ids };
+        const dur = calcServicesDuration(ids);
+        const desc = ids.map(id => {
+          const s = state.services.find(x => x.id === id);
+          return s ? `${s.name} (${s.duration}min)` : '';
+        }).filter(Boolean).join(' + ');
+        const barberBtns = [...getBarberNames(), 'Qualquer disponível'].map(b => ({ label: `✂️ ${b}`, action: 'pick_barber', value: b }));
+        pushWppMsg('bot', `Perfeito! ${desc} = ${dur.rawMins} min.\n⏱️ Vamos reservar ${formatDurationLabel(dur.reservedMins)} (${dur.blocks} bloco${dur.blocks > 1 ? 's' : ''} de 30 min) na agenda!\n\nCom qual barbeiro você prefere ser atendido?`, barberBtns);
+        return;
+      }
+
+      if (action === 'pick_barber') {
+        const chosenBarber = value === 'Qualquer disponível' ? (getBarberNames()[0] || 'Rafael') : value;
+        state.wppFlow.barber = chosenBarber;
+        state.wppFlow.step = 'choose_day';
+        const dur = calcServicesDuration(state.wppFlow.serviceIds);
+        const days = getNext5Days();
+        const dayBtns = days.map(d => {
+          const validCount = getValidStartSlots(d.iso, chosenBarber, dur.blocks).length;
+          return { label: `${d.label} (${d.shortDate}) • ${validCount} opções`, action: 'pick_day', value: d.iso };
+        });
+        pushWppMsg('bot', `Consultei a agenda real do ${chosenBarber} para ${formatDurationLabel(dur.reservedMins)} seguidos. Escolha o dia:`, dayBtns);
+        return;
+      }
+
+      if (action === 'pick_day') {
+        state.wppFlow.date = value;
+        state.wppFlow.step = 'choose_slot';
+        const dur = calcServicesDuration(state.wppFlow.serviceIds);
+        const validSlots = getValidStartSlots(value, state.wppFlow.barber, dur.blocks);
+        if (!validSlots.length) {
+          pushWppMsg('bot', `Poxa, o ${state.wppFlow.barber} não tem ${formatDurationLabel(dur.reservedMins)} livres seguidos nesse dia. Escolha outro dia:`, getNext5Days().map(d => ({ label: `${d.label} (${d.shortDate})`, action: 'pick_day', value: d.iso })));
+          return;
+        }
+        const slotBtns = validSlots.slice(0, 8).map(t => ({ label: `🕐 ${t}–${getEndTime(t, dur.blocks)}`, action: 'pick_slot', value: t }));
+        pushWppMsg('bot', `Horários com ${dur.blocks} blocos consecutivos LIVRES (${state.wppFlow.barber} • ${formatISODateBR(value)}):`, slotBtns);
+        return;
+      }
+
+      if (action === 'pick_slot') {
+        state.wppFlow.time = value;
+        state.wppFlow.step = 'ask_name';
+        const dur = calcServicesDuration(state.wppFlow.serviceIds);
+        pushWppMsg('bot', `Excelente! Reservei temporariamente ${formatISODateBR(state.wppFlow.date)} das ${value} às ${getEndTime(value, dur.blocks)} com ${state.wppFlow.barber}.\n\nPara confirmar, qual é o seu nome completo?`);
+      }
+    }
+
+    function handleWppSend(e) {
+      e.preventDefault();
+      const input = document.getElementById('wpp-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      pushWppMsg('client', text);
+
+      if (!state.wppFlow) {
+        startWppBookingFlow();
+        return;
+      }
+
+      if (state.wppFlow.step === 'ask_name') {
+        state.wppFlow.clientName = text;
+        state.wppFlow.step = 'ask_birth';
+        pushWppMsg('bot', `Prazer, ${text}! Qual sua data de nascimento (ex: 15/08/1995)? Usamos para enviar presentes de aniversário 🎁`);
+        return;
+      }
+
+      if (state.wppFlow.step === 'ask_birth') {
+        const m = text.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        state.wppFlow.birthDate = m ? `${m[3]}-${m[2]}-${m[1]}` : `1995-${getDateOffsetISO(0).slice(5, 10)}`;
+        state.wppFlow.step = 'ask_cpf';
+        pushWppMsg('bot', 'Deseja informar seu CPF para a Nota Fiscal (NFS-e)? Se preferir sem CPF, digite "não".');
+        return;
+      }
+
+      if (state.wppFlow.step === 'ask_cpf') {
+        const digits = text.replace(/\D/g, '');
+        const cpf = digits.length === 11 ? digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '';
+
+        // Cria cliente se novo
+        let client = state.clients.find(c => c.name.toLowerCase() === state.wppFlow.clientName.toLowerCase());
+        if (!client) {
+          client = {
+            id: 'cli-' + Date.now(),
+            name: state.wppFlow.clientName,
+            phone: '(92) 99' + Math.floor(100 + Math.random() * 900) + '-' + Math.floor(1000 + Math.random() * 9000),
+            cpf,
+            birthDate: state.wppFlow.birthDate
+          };
+          state.clients.unshift(client);
+        } else if (cpf && !client.cpf) {
+          client.cpf = cpf;
+        }
+
+        // Grava agendamento bloqueando todos os blocos consecutivos na grade real
+        state.appointments.push({
+          id: 'apt-' + Date.now(),
+          date: state.wppFlow.date,
+          time: state.wppFlow.time,
+          barber: state.wppFlow.barber,
+          clientId: client.id,
+          serviceIds: state.wppFlow.serviceIds,
+          origin: 'WhatsApp',
+          status: 'Confirmado'
+        });
+
+        const dur = calcServicesDuration(state.wppFlow.serviceIds);
+        const endTime = getEndTime(state.wppFlow.time, dur.blocks);
+        const srvNames = state.wppFlow.serviceIds.map(id => (state.services.find(s => s.id === id) || {}).name).filter(Boolean).join(' + ');
+        const summary = `✅ Agendamento Confirmado!\n\n👤 Cliente: ${client.name}\n✂️ Serviços: ${srvNames} (${dur.rawMins} min)\n💈 Barbeiro: ${state.wppFlow.barber}\n📅 Data/Hora: ${formatISODateBR(state.wppFlow.date)} das ${state.wppFlow.time} às ${endTime} (${dur.blocks} blocos)\n🧾 CPF: ${cpf || 'Não informado'}\n\nTodos os blocos foram bloqueados automaticamente na aba "Agendamentos & Grade"!`;
+        state.wppFlow = null;
+        saveAll();
+        updateBadges();
+        pushWppMsg('bot', summary, [{ label: '📅 Fazer outro agendamento', action: 'start_booking' }]);
+        showToast(`${dur.blocks} blocos reservados na grade para ${client.name}!`, 'success');
+      }
+    }
+
+    // =========================================================================
+    // 9. ABA 5: SERVIÇOS (CRUD)
+    // =========================================================================
+    function renderServicesTable() {
+      document.getElementById('services-table-body').innerHTML = state.services.map(s => `
+        <tr class="hover:bg-zinc-800/40">
+          <td class="py-2.5 px-2 font-semibold text-zinc-100">${s.name}</td>
+          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${s.category === 'Produto' ? 'bg-sky-500/15 text-sky-300' : 'bg-amber-500/15 text-amber-300'}">${s.category}</span></td>
+          <td class="py-2.5 px-2 text-center text-zinc-300">${s.duration > 0 ? `⏱️ ${s.duration} min` : '—'}</td>
+          <td class="py-2.5 px-2 text-right font-bold text-amber-400">${formatBRL(s.price)}</td>
+          <td class="py-2.5 px-2 text-right whitespace-nowrap">
+            <button onclick="editService('${s.id}')" class="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 mr-1">Editar</button>
+            <button onclick="deleteService('${s.id}')" class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function handleServiceSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('service-edit-id').value;
+      const name = document.getElementById('service-name').value.trim();
+      const price = parseFloat(document.getElementById('service-price').value);
+      const duration = Math.max(0, parseInt(document.getElementById('service-duration').value, 10) || 0);
+      const category = document.getElementById('service-category').value;
+
+      if (id) {
+        const idx = state.services.findIndex(s => s.id === id);
+        if (idx !== -1) state.services[idx] = { ...state.services[idx], name, price, duration, category };
+        showToast('Item atualizado!', 'success');
+      } else {
+        state.services.push({ id: 'srv-' + Date.now(), name, price, duration, category });
+        showToast('Item cadastrado!', 'success');
+      }
+      saveAll();
+      updateBadges();
+      resetServiceForm();
+      renderServicesTable();
+      renderCatalog();
+    }
+
+    function editService(id) {
+      const s = state.services.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('service-edit-id').value = s.id;
+      document.getElementById('service-name').value = s.name;
+      document.getElementById('service-price').value = s.price;
+      document.getElementById('service-duration').value = s.duration || 0;
+      document.getElementById('service-category').value = s.category;
+      document.getElementById('service-form-title').textContent = 'Editar Item';
+      document.getElementById('service-submit-btn').textContent = 'Salvar';
+      document.getElementById('service-cancel-btn').classList.remove('hidden');
+    }
+
+    function resetServiceForm() {
+      document.getElementById('service-form').reset();
+      document.getElementById('service-edit-id').value = '';
+      document.getElementById('service-duration').value = '30';
+      document.getElementById('service-form-title').textContent = 'Novo Serviço / Produto';
+      document.getElementById('service-submit-btn').textContent = 'Cadastrar Item';
+      document.getElementById('service-cancel-btn').classList.add('hidden');
+    }
+
+    function deleteService(id) {
+      const s = state.services.find(x => x.id === id);
+      if (!s) return;
+      openConfirmModal('Excluir item', `Remover "${s.name}" do catálogo?`, () => {
+        state.services = state.services.filter(x => x.id !== id);
+        saveAll();
+        updateBadges();
+        renderServicesTable();
+        renderCatalog();
+        showToast('Item removido.', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 10. ABA 6: FECHAMENTO DE CAIXA & DANFSe
+    // =========================================================================
+    function updateCommissionRate(val) {
+      state.commissionRate = Math.min(100, Math.max(0, parseFloat(val) || 0));
+      saveAll();
+      renderFechamento();
+    }
+
+    function renderFechamento() {
+      const sales = state.sales;
+      const totalBruto = sales.reduce((a, s) => a + s.subtotal, 0);
+      const totalDesc = sales.reduce((a, s) => a + (s.discount || 0), 0);
+      const totalLiq = sales.reduce((a, s) => a + s.total, 0);
+      const count = sales.length;
+      const ticket = count ? totalLiq / count : 0;
+
+      document.getElementById('kpi-bruto').textContent = formatBRL(totalBruto);
+      document.getElementById('kpi-descontos').textContent = formatBRL(totalDesc);
+      document.getElementById('kpi-liquido').textContent = formatBRL(totalLiq);
+      document.getElementById('kpi-ticket').textContent = formatBRL(ticket);
+      document.getElementById('kpi-atendimentos').textContent = count;
+
+      const colors = { 'PIX': 'bg-emerald-400', 'Cartão de Crédito': 'bg-sky-400', 'Cartão de Débito': 'bg-indigo-400', 'Dinheiro': 'bg-amber-400' };
+      let rastreavel = 0, dinheiro = 0;
+
+      document.getElementById('payment-summary-list').innerHTML = PAYMENT_METHODS.map(m => {
+        const list = sales.filter(s => s.paymentMethod === m);
+        const sum = list.reduce((a, s) => a + s.total, 0);
+        const pct = totalLiq ? (sum / totalLiq) * 100 : 0;
+        if (m === 'Dinheiro') dinheiro += sum; else rastreavel += sum;
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-zinc-200">${m} (${list.length})</span>
+              <span class="font-bold">${formatBRL(sum)} <span class="text-zinc-500 font-normal">(${pct.toFixed(0)}%)</span></span>
+            </div>
+            <div class="w-full h-2 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+              <div class="h-full ${colors[m]}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const comCpf = sales.filter(s => s.fiscalMode === 'com_cpf').length;
+      document.getElementById('fiscal-rastreavel').textContent = formatBRL(rastreavel);
+      document.getElementById('fiscal-dinheiro').textContent = formatBRL(dinheiro);
+      document.getElementById('fiscal-nfse-resumo').textContent = `${comCpf} com CPF • ${count - comCpf} não ident.`;
+
+      document.getElementById('input-comissao-pct').value = state.commissionRate;
+      document.getElementById('barber-summary-list').innerHTML = getBarberNames().map(b => {
+        const bSales = sales.filter(s => s.barber === b);
+        const bSum = bSales.reduce((a, s) => a + s.total, 0);
+        const bComm = bSum * (state.commissionRate / 100);
+        const bMins = bSales.reduce((a, s) => a + (Number(s.totalMinutes) || 0), 0);
+        return `
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-1">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-xs text-zinc-100">${b}</span>
+              <span class="text-[10px] text-zinc-500">${bSales.length} atend.</span>
+            </div>
+            <p class="text-[11px] text-zinc-400 flex justify-between"><span>Tempo atendido:</span><strong class="text-sky-300">⏱️ ${formatDurationLabel(bMins)}</strong></p>
+            <p class="text-[11px] text-zinc-400 flex justify-between"><span>Líquido:</span><strong class="text-zinc-200">${formatBRL(bSum)}</strong></p>
+            <p class="text-[11px] text-zinc-400 flex justify-between pt-1 border-t border-zinc-800"><span>Comissão:</span><strong class="text-amber-400">${formatBRL(bComm)}</strong></p>
+          </div>
+        `;
+      }).join('');
+
+      const tbody = document.getElementById('sales-table-body');
+      if (!sales.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-zinc-500">Nenhuma venda registrada hoje.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sales.map(s => `
+        <tr class="hover:bg-zinc-800/40">
+          <td class="py-2.5 px-2 text-zinc-400">${formatTimeOnly(s.createdAt)}</td>
+          <td class="py-2.5 px-2">
+            <p class="font-semibold text-zinc-200">${s.clientName}</p>
+            <p class="text-[11px] text-zinc-500">${s.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+          </td>
+          <td class="py-2.5 px-2 text-zinc-300">${s.barber}</td>
+          <td class="py-2.5 px-2 text-zinc-300">${s.paymentMethod}</td>
+          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${s.fiscalMode === 'com_cpf' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-800 text-zinc-300'}">${s.fiscalMode === 'com_cpf' ? 'CPF' : 'Sem CPF'}</span></td>
+          <td class="py-2.5 px-2 text-right font-bold text-amber-400">${formatBRL(s.total)}</td>
+          <td class="py-2.5 px-2 text-right whitespace-nowrap">
+            <button onclick="openDanfseById('${s.id}')" class="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 mr-1">DANFSe</button>
+            <button onclick="refundSale('${s.id}')" class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">Estornar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openDanfseModal(sale) {
+      const logoBox = document.getElementById('danfse-logo-box');
+      if (state.brandCfg.logoSrc) {
+        logoBox.innerHTML = `<img src="${state.brandCfg.logoSrc}" alt="Logo" class="w-full h-full object-cover" onerror="this.parentElement.classList.add('hidden')" />`;
+        logoBox.classList.remove('hidden');
+      } else {
+        logoBox.classList.add('hidden');
+      }
+      const envBadge = document.getElementById('danfse-env-badge');
+      if (state.fiscalCfg.env === 'producao') {
+        envBadge.textContent = 'PRODUÇÃO';
+        envBadge.className = 'px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px] border border-emerald-300';
+      } else {
+        envBadge.textContent = 'HOMOLOGAÇÃO (TESTE)';
+        envBadge.className = 'px-2 py-0.5 bg-amber-100 text-amber-800 font-bold rounded text-[10px] border border-amber-300';
+      }
+      document.getElementById('danfse-prestador').textContent = `${state.fiscalCfg.razao || 'BARBERPDV PRO ME'} — CNPJ: ${state.fiscalCfg.cnpj || '00.000.000/0001-99'}`;
+      document.getElementById('danfse-im').textContent = state.fiscalCfg.im || 'Não informada';
+      document.getElementById('danfse-numero').textContent = sale.nfseNumber;
+      document.getElementById('danfse-datahora').textContent = formatDateTime(sale.createdAt);
+      document.getElementById('danfse-tomador').textContent = sale.clientName;
+      document.getElementById('danfse-cpf').textContent = sale.fiscalMode === 'com_cpf' ? `CPF: ${sale.cpf}` : 'Tomador não identificado (Sem CPF)';
+      document.getElementById('danfse-itens').innerHTML = sale.items.map(i => `
+        <tr><td class="py-1 font-medium">${i.name}</td><td class="py-1 text-center">${i.qty}</td><td class="py-1 text-right font-semibold">${formatBRL(i.price * i.qty)}</td></tr>
+      `).join('');
+      document.getElementById('danfse-bruto').textContent = formatBRL(sale.subtotal);
+      document.getElementById('danfse-desconto-motivo').textContent = (sale.discountReason || 'Desconto Incondicional') + ':';
+      document.getElementById('danfse-desconto').textContent = `- ${formatBRL(sale.discount || 0)}`;
+      document.getElementById('danfse-total').textContent = formatBRL(sale.total);
+      document.getElementById('danfse-barbeiro').textContent = sale.barber;
+      document.getElementById('danfse-pagamento').textContent = sale.paymentMethod;
+
+      const m = document.getElementById('modal-danfse');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function openDanfseById(id) {
+      const s = state.sales.find(x => x.id === id);
+      if (s) openDanfseModal(s);
+    }
+
+    function closeDanfseModal() {
+      const m = document.getElementById('modal-danfse');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function refundSale(id) {
+      const s = state.sales.find(x => x.id === id);
+      if (!s) return;
+      openConfirmModal('Estornar venda', `Estornar NFS-e nº ${s.nfseNumber} (${formatBRL(s.total)})?`, () => {
+        state.sales = state.sales.filter(x => x.id !== id);
+        saveAll();
+        updateBadges();
+        renderFechamento();
+        showToast('Venda estornada.', 'info');
+      });
+    }
+
+    function confirmClearCashier() {
+      openConfirmModal('Zerar Caixa', 'Deseja limpar todas as vendas de hoje?', () => {
+        state.sales = [];
+        saveAll();
+        updateBadges();
+        renderFechamento();
+        showToast('Caixa zerado!', 'success');
+      });
+    }
+
+    function exportCSV() {
+      if (!state.sales.length) { showToast('Sem vendas para exportar.', 'error'); return; }
+      const headers = ['NFSe', 'DataHora', 'Cliente', 'Barbeiro', 'Pagamento', 'Fiscal', 'CPF', 'Bruto', 'Desconto', 'Liquido'];
+      const rows = state.sales.map(s => [
+        s.nfseNumber, formatDateTime(s.createdAt), `"${s.clientName}"`, s.barber, s.paymentMethod,
+        s.fiscalMode === 'com_cpf' ? 'Com CPF' : 'Sem CPF', s.cpf || '-',
+        s.subtotal.toFixed(2).replace('.', ','), (s.discount || 0).toFixed(2).replace('.', ','), s.total.toFixed(2).replace('.', ',')
+      ]);
+      const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fechamento-barberpdv-${getDateOffsetISO(0)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Relatório CSV baixado!', 'success');
+    }
+
+    // =========================================================================
+    // 11. ABA 7: IDENTIDADE VISUAL, TEMA, SUPABASE & FISCAL
+    // =========================================================================
+    const DEFAULT_LOGO_SVG = `
+      <svg viewBox="0 0 100 100" class="w-full h-full">
+        <circle cx="50" cy="50" r="47" fill="#09090b" stroke="#f59e0b" stroke-width="3"/>
+        <path d="M22 52 C30 38, 44 42, 50 50 C56 42, 70 38, 78 52 C68 62, 56 58, 50 52 C44 58, 32 62, 22 52 Z" fill="#ffffff"/>
+        <text x="50" y="30" text-anchor="middle" fill="#facc15" font-size="11" font-weight="800" font-family="Inter, sans-serif">TOP'S</text>
+        <text x="50" y="80" text-anchor="middle" fill="#facc15" font-size="10" font-weight="800" font-family="Inter, sans-serif">✂ BARBER ✂</text>
+      </svg>
+    `;
+
+    function applyTheme() {
+      const isDark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+
+      const icon = document.getElementById('theme-toggle-icon');
+      const lbl = document.getElementById('theme-toggle-label');
+      if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+      if (lbl) lbl.textContent = isDark ? 'Claro' : 'Escuro';
+
+      const btnDark = document.getElementById('cfg-theme-dark');
+      const btnLight = document.getElementById('cfg-theme-light');
+      if (btnDark && btnLight) {
+        btnDark.className = isDark
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-zinc-950 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-500 hover:text-zinc-900 transition';
+        btnLight.className = !isDark
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-zinc-950 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-100 transition';
+      }
+    }
+
+    function setTheme(mode) {
+      state.theme = mode === 'light' ? 'light' : 'dark';
+      localStorage.setItem(KEYS.THEME, state.theme);
+      applyTheme();
+      showToast(state.theme === 'light' ? '☀️ Modo Claro ativado!' : '🌙 Modo Escuro (Black) ativado!', 'info');
+    }
+
+    function toggleTheme() {
+      setTheme(state.theme === 'dark' ? 'light' : 'dark');
+    }
+
+    function applyBrandUI() {
+      const name = state.brandCfg.name || "Barbearia dos Top's";
+      const subtitle = state.brandCfg.subtitle || 'Manaus/AM • NFS-e Nacional, Grade & WhatsApp IA';
+      const logoSrc = state.brandCfg.logoSrc || '';
+
+      document.title = `${name} — Gestão, Agenda & WhatsApp IA`;
+      const parts = name.trim().split(' ');
+      const lastWord = parts.length > 1 ? parts.pop() : '';
+      const firstPart = parts.join(' ');
+      document.getElementById('brand-name-display').innerHTML = lastWord
+        ? `${firstPart} <span class="text-amber-400">${lastWord}</span>`
+        : `<span class="text-amber-400">${name}</span>`;
+      document.getElementById('brand-subtitle-display').textContent = subtitle;
+
+      const wrap = document.getElementById('brand-logo-wrap');
+      const wppAvatar = document.getElementById('wpp-avatar');
+      if (logoSrc) {
+        wrap.innerHTML = `<img src="${logoSrc}" alt="${name}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = DEFAULT_LOGO_SVG" />`;
+        if (wppAvatar) wppAvatar.innerHTML = `<img src="${logoSrc}" alt="${name}" class="w-full h-full object-cover" />`;
+      } else {
+        wrap.innerHTML = DEFAULT_LOGO_SVG;
+        if (wppAvatar) wppAvatar.textContent = name.charAt(0).toUpperCase();
+      }
+
+      const botNameEl = document.getElementById('wpp-bot-name');
+      if (botNameEl) botNameEl.textContent = `${name} • Bot IA`;
+
+      // Atualiza também o Portal do Cliente
+      const cpName = document.getElementById('cp-brand-name');
+      const cpLogo = document.getElementById('cp-logo-wrap');
+      if (cpName) cpName.textContent = name;
+      if (cpLogo) {
+        cpLogo.innerHTML = logoSrc
+          ? `<img src="${logoSrc}" alt="${name}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = DEFAULT_LOGO_SVG" />`
+          : DEFAULT_LOGO_SVG;
+      }
+    }
+
+    // =========================================================================
+    // GESTÃO DE BARBEIROS (EDITÁVEL)
+    // =========================================================================
+    function populateBarberSelects() {
+      const names = getBarberNames();
+      const pdvSel = document.getElementById('select-barbeiro');
+      if (pdvSel) {
+        const cur = pdvSel.value;
+        pdvSel.innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join('');
+        if (names.includes(cur)) pdvSel.value = cur;
+      }
+      const qbSel = document.getElementById('qb-barber');
+      if (qbSel) {
+        const curQb = qbSel.value;
+        qbSel.innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join('');
+        if (names.includes(curQb)) qbSel.value = curQb;
+      }
+    }
+
+    function renderBarbersConfig() {
+      const box = document.getElementById('barbers-config-list');
+      if (!box) return;
+      box.innerHTML = state.barbers.map(b => `
+        <div class="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs">
+          <div>
+            <p class="font-bold text-zinc-100">✂️ ${b.name}</p>
+            <p class="text-[11px] text-zinc-400">${b.schedule || '09h às 19h (blocos de 30 min)'}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="editBarber('${b.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium">Editar</button>
+            <button type="button" onclick="deleteBarber('${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-medium">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function handleBarberSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('barber-edit-id').value;
+      const name = document.getElementById('barber-name-input').value.trim();
+      const schedule = document.getElementById('barber-schedule-input').value.trim() || 'Seg a Sáb • 09h às 19h (blocos de 30 min)';
+      if (!name) return;
+
+      if (id) {
+        const idx = state.barbers.findIndex(b => b.id === id);
+        if (idx !== -1) {
+          const oldName = state.barbers[idx].name;
+          state.barbers[idx] = { ...state.barbers[idx], name, schedule };
+          // Atualiza agendamentos existentes com o novo nome
+          state.appointments.forEach(a => { if (a.barber === oldName) a.barber = name; });
+          if (state.agendaBarber === oldName) state.agendaBarber = name;
+        }
+        showToast(`Barbeiro "${name}" atualizado!`, 'success');
+      } else {
+        if (state.barbers.some(b => b.name.toLowerCase() === name.toLowerCase())) {
+          showToast('Já existe um barbeiro com este nome.', 'error');
+          return;
+        }
+        state.barbers.push({ id: 'bar-' + Date.now(), name, schedule });
+        showToast(`Barbeiro "${name}" adicionado!`, 'success');
+      }
+
+      saveAll();
+      populateBarberSelects();
+      resetBarberForm();
+      renderBarbersConfig();
+      if (state.activeTab === 'agenda') renderAgenda();
+    }
+
+    function editBarber(id) {
+      const b = state.barbers.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('barber-edit-id').value = b.id;
+      document.getElementById('barber-name-input').value = b.name;
+      document.getElementById('barber-schedule-input').value = b.schedule || '';
+      document.getElementById('barber-submit-btn').textContent = 'Salvar';
+      document.getElementById('barber-cancel-btn').classList.remove('hidden');
+    }
+
+    function resetBarberForm() {
+      document.getElementById('barber-edit-id').value = '';
+      document.getElementById('barber-name-input').value = '';
+      document.getElementById('barber-schedule-input').value = '';
+      document.getElementById('barber-submit-btn').textContent = 'Adicionar';
+      document.getElementById('barber-cancel-btn').classList.add('hidden');
+    }
+
+    function deleteBarber(id) {
+      if (state.barbers.length <= 1) {
+        showToast('Mantenha pelo menos 1 barbeiro cadastrado.', 'error');
+        return;
+      }
+      const b = state.barbers.find(x => x.id === id);
+      if (!b) return;
+      openConfirmModal('Remover barbeiro', `Remover "${b.name}" da equipe?`, () => {
+        state.barbers = state.barbers.filter(x => x.id !== id);
+        if (state.agendaBarber === b.name) state.agendaBarber = state.barbers[0].name;
+        saveAll();
+        populateBarberSelects();
+        renderBarbersConfig();
+        showToast('Barbeiro removido.', 'info');
+      });
+    }
+
+    // =========================================================================
+    // PORTAL DO CLIENTE (LINK DE AGENDAMENTO ONLINE ?modo=cliente)
+    // =========================================================================
+    function getClientBookingUrl() {
+      try {
+        const u = new URL(window.location.href);
+        if (u.protocol === 'http:' || u.protocol === 'https:') {
+          u.searchParams.set('modo', 'cliente');
+          return u.toString();
+        }
+      } catch (e) {}
+      return 'https://SEU-USUARIO.github.io/barbearia-dos-tops/?modo=cliente';
+    }
+
+    function saveShopWhatsapp() {
+      const val = (document.getElementById('cfg-shop-wpp').value || '').replace(/\D/g, '');
+      state.shopWhatsapp = val || '5592999990000';
+      saveAll(true);
+      showToast('WhatsApp da barbearia salvo!', 'success');
+    }
+
+    function copyClientBookingLink() {
+      const link = getClientBookingUrl();
+      const ta = document.createElement('textarea');
+      ta.value = link;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Link de agendamento copiado! Envie no WhatsApp do cliente.', 'success');
+      } catch (e) {
+        showToast('Copie o link exibido na aba Config. & Nuvem.', 'info');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function enterClientPortalPreview(fromUrl = false) {
+      state.clientPortalMode = true;
+      document.getElementById('admin-header').classList.add('hidden');
+      document.getElementById('admin-main').classList.add('hidden');
+      const cp = document.getElementById('client-portal-view');
+      cp.classList.remove('hidden');
+      cp.classList.add('flex');
+      const exitBtn = document.getElementById('cp-exit-preview-btn');
+      if (exitBtn) exitBtn.classList.toggle('hidden', fromUrl);
+      if (!state.cpBarber || !state.barbers.some(b => b.name === state.cpBarber)) {
+        state.cpBarber = state.barbers[0].name;
+      }
+      state.cpDate = getDateOffsetISO(0);
+      state.cpTime = '';
+      renderClientPortal();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function exitClientPortalPreview() {
+      state.clientPortalMode = false;
+      document.getElementById('client-portal-view').classList.add('hidden');
+      document.getElementById('client-portal-view').classList.remove('flex');
+      document.getElementById('admin-header').classList.remove('hidden');
+      document.getElementById('admin-main').classList.remove('hidden');
+      renderAgenda();
+    }
+
+    function toggleCpService(srvId) {
+      if (state.cpSelectedServices.includes(srvId)) {
+        state.cpSelectedServices = state.cpSelectedServices.filter(id => id !== srvId);
+      } else {
+        state.cpSelectedServices.push(srvId);
+      }
+      state.cpTime = '';
+      renderClientPortal();
+    }
+
+    function setCpBarber(name) {
+      state.cpBarber = name;
+      state.cpTime = '';
+      renderClientPortal();
+    }
+
+    function setCpDate(iso) {
+      state.cpDate = iso;
+      state.cpTime = '';
+      renderClientPortal();
+    }
+
+    function setCpTime(t) {
+      state.cpTime = t;
+      renderClientPortal();
+    }
+
+    function renderClientPortal() {
+      applyBrandUI();
+      const srvList = state.services.filter(s => s.category === 'Serviço');
+      document.getElementById('cp-services-list').innerHTML = srvList.map(s => {
+        const sel = state.cpSelectedServices.includes(s.id);
+        return `
+          <button type="button" onclick="toggleCpService('${s.id}')" class="text-left p-3 rounded-xl border transition ${sel ? 'bg-amber-500/20 border-amber-500 text-zinc-100' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-600'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs">${sel ? '✓ ' : ''}${s.name}</span>
+              <span class="text-xs font-extrabold text-amber-400">${formatBRL(s.price)}</span>
+            </div>
+            <p class="text-[11px] text-zinc-400 mt-1">⏱️ Duração: ${s.duration} min</p>
+          </button>
+        `;
+      }).join('');
+
+      const dur = state.cpSelectedServices.length ? calcServicesDuration(state.cpSelectedServices) : { rawMins: 0, blocks: 1, reservedMins: 30 };
+      const totalPrice = state.cpSelectedServices.reduce((acc, id) => {
+        const s = state.services.find(x => x.id === id);
+        return acc + (s ? s.price : 0);
+      }, 0);
+
+      document.getElementById('cp-duration-box').innerHTML = state.cpSelectedServices.length
+        ? `<span>⏱️ Tempo: <strong>${dur.rawMins} min</strong> (reserva ${formatDurationLabel(dur.reservedMins)})</span><strong class="text-amber-400 text-sm">${formatBRL(totalPrice)}</strong>`
+        : `<span>Selecione um ou mais serviços acima</span><strong class="text-amber-400">R$ 0,00</strong>`;
+
+      document.getElementById('cp-barbers-list').innerHTML = state.barbers.map(b => {
+        const act = state.cpBarber === b.name;
+        return `
+          <button type="button" onclick="setCpBarber('${b.name.replace(/'/g, "\\'")}')" class="p-2.5 rounded-xl border text-center transition ${act ? 'bg-amber-500 text-zinc-950 border-amber-400 font-bold' : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-600'}">
+            <span class="block text-xs">✂️ ${b.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      const days = getNext5Days();
+      document.getElementById('cp-days-list').innerHTML = days.map(d => {
+        const act = state.cpDate === d.iso;
+        return `
+          <button type="button" onclick="setCpDate('${d.iso}')" class="p-2 rounded-xl border text-center transition ${act ? 'bg-amber-500 text-zinc-950 border-amber-400 font-bold' : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-600'}">
+            <span class="block text-[11px]">${d.label}</span>
+            <span class="block text-[10px] ${act ? 'text-zinc-900' : 'text-zinc-500'}">${d.shortDate}</span>
+          </button>
+        `;
+      }).join('');
+
+      const validSlots = getValidStartSlots(state.cpDate, state.cpBarber, dur.blocks);
+      const slotsBox = document.getElementById('cp-slots-list');
+      if (!validSlots.length) {
+        slotsBox.innerHTML = `<div class="col-span-full bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-center text-xs text-zinc-400">Sem horários disponíveis com ${state.cpBarber} nesta data. Tente outro dia ou barbeiro.</div>`;
+      } else {
+        slotsBox.innerHTML = validSlots.map(t => {
+          const act = state.cpTime === t;
+          return `
+            <button type="button" onclick="setCpTime('${t}')" class="py-2 px-2 rounded-xl border text-center text-xs font-bold transition ${act ? 'bg-emerald-600 text-white border-emerald-400 shadow-lg' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'}">
+              ${t}
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    async function submitClientPortalBooking(e) {
+      e.preventDefault();
+      if (!state.cpSelectedServices.length) { showToast('Escolha pelo menos um serviço.', 'error'); return; }
+      if (!state.cpTime) { showToast('Escolha um horário disponível.', 'error'); return; }
+
+      const name = document.getElementById('cp-name').value.trim();
+      const phone = document.getElementById('cp-phone').value.trim();
+      const birthDate = document.getElementById('cp-birth').value;
+      const cpf = document.getElementById('cp-cpf').value.trim();
+
+      const dur = calcServicesDuration(state.cpSelectedServices);
+      if (!canFitAppointment(state.cpDate, state.cpBarber, state.cpTime, dur.blocks)) {
+        showToast('Ops! Esse horário acabou de ser ocupado. Escolha outro.', 'error');
+        renderClientPortal();
+        return;
+      }
+
+      let client = state.clients.find(c => (c.phone && c.phone.replace(/\D/g, '') === phone.replace(/\D/g, '')) || c.name.toLowerCase() === name.toLowerCase());
+      if (!client) {
+        client = { id: 'cli-' + Date.now(), name, phone, cpf, birthDate };
+        state.clients.unshift(client);
+      } else {
+        if (cpf && !client.cpf) client.cpf = cpf;
+        if (birthDate && !client.birthDate) client.birthDate = birthDate;
+      }
+
+      const newApt = {
+        id: 'apt-' + Date.now(),
+        date: state.cpDate,
+        time: state.cpTime,
+        barber: state.cpBarber,
+        clientId: client.id,
+        serviceIds: [...state.cpSelectedServices],
+        origin: 'Link Online',
+        status: 'Confirmado'
+      };
+      state.appointments.push(newApt);
+      saveAll();
+      if (state.cloudConnected && sbClient) await syncToSupabase(true);
+      updateBadges();
+
+      const endTime = getEndTime(state.cpTime, dur.blocks);
+      const srvNames = state.cpSelectedServices.map(id => (state.services.find(s => s.id === id) || {}).name).filter(Boolean).join(' + ');
+      const shopName = state.brandCfg.name || "Barbearia dos Top's";
+
+      document.getElementById('cp-booking-card').classList.add('hidden');
+      document.getElementById('cp-success-card').classList.remove('hidden');
+      document.getElementById('cp-success-summary').innerHTML = `
+        <p><strong>👤 Cliente:</strong> ${name}</p>
+        <p><strong>✂️ Serviços:</strong> ${srvNames} (${dur.rawMins} min)</p>
+        <p><strong>💈 Barbeiro:</strong> ${state.cpBarber}</p>
+        <p><strong>📅 Data/Hora:</strong> ${formatISODateBR(state.cpDate)} das ${state.cpTime} às ${endTime}</p>
+      `;
+
+      const wppMsg = encodeURIComponent(`Olá ${shopName}! Acabei de agendar pelo link:\n👤 ${name}\n✂️ ${srvNames}\n💈 Barbeiro: ${state.cpBarber}\n📅 ${formatISODateBR(state.cpDate)} às ${state.cpTime}`);
+      document.getElementById('cp-wpp-confirm-link').href = `https://wa.me/${state.shopWhatsapp || '5592999990000'}?text=${wppMsg}`;
+      showToast('Agendamento salvo na agenda da barbearia!', 'success');
+    }
+
+    function resetClientPortal() {
+      state.cpSelectedServices = [];
+      state.cpTime = '';
+      document.getElementById('cp-success-card').classList.add('hidden');
+      document.getElementById('cp-booking-card').classList.remove('hidden');
+      renderClientPortal();
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 1500000) {
+        showToast('Imagem muito grande! Use um arquivo até 1,5 MB.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.brandCfg.logoSrc = ev.target.result;
+        document.getElementById('cfg-brand-logo-url').value = '';
+        document.getElementById('cfg-logo-status').textContent = `✓ Logo carregada (${file.name})`;
+        saveAll(true);
+        applyBrandUI();
+        showToast('Logotipo aplicado com sucesso!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetBrandLogo() {
+      state.brandCfg.logoSrc = '';
+      document.getElementById('cfg-brand-logo-url').value = '';
+      document.getElementById('cfg-logo-status').textContent = 'Usando emblema padrão';
+      saveAll(true);
+      applyBrandUI();
+      showToast('Emblema padrão restaurado.', 'info');
+    }
+
+    function saveBrandConfig(e) {
+      e.preventDefault();
+      state.brandCfg.name = document.getElementById('cfg-brand-name').value.trim() || "Barbearia dos Top's";
+      state.brandCfg.subtitle = document.getElementById('cfg-brand-subtitle').value.trim() || 'Manaus/AM • NFS-e Nacional, Grade & WhatsApp IA';
+      const urlVal = document.getElementById('cfg-brand-logo-url').value.trim();
+      if (urlVal) state.brandCfg.logoSrc = urlVal;
+      saveAll(true);
+      applyBrandUI();
+      initWppChat();
+      showToast(`Identidade visual "${state.brandCfg.name}" salva!`, 'success');
+    }
+
+    function updateCloudBadge() {
+      const dot = document.getElementById('header-cloud-dot');
+      const txt = document.getElementById('header-cloud-text');
+      const pill = document.getElementById('header-cloud-pill');
+      const cfgStatus = document.getElementById('cfg-cloud-status');
+      const syncBtn = document.getElementById('sb-sync-btn');
+      const discBtn = document.getElementById('sb-disconnect-btn');
+
+      if (state.cloudConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        txt.textContent = 'Supabase Conectado';
+        pill.className = 'flex items-center gap-1.5 text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-xl hover:bg-emerald-500/25 transition';
+        if (cfgStatus) {
+          cfgStatus.textContent = '● Conectado na Nuvem';
+          cfgStatus.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap';
+        }
+        if (syncBtn) syncBtn.classList.remove('hidden');
+        if (discBtn) discBtn.classList.remove('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+        txt.textContent = 'Modo Local';
+        pill.className = 'flex items-center gap-1.5 text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-700 px-3 py-1.5 rounded-xl hover:border-amber-500/50 transition';
+        if (cfgStatus) {
+          cfgStatus.textContent = 'Desconectado (Local)';
+          cfgStatus.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700 whitespace-nowrap';
+        }
+        if (syncBtn) syncBtn.classList.add('hidden');
+        if (discBtn) discBtn.classList.add('hidden');
+      }
+    }
+
+    function renderConfigTab() {
+      document.getElementById('cfg-brand-name').value = state.brandCfg.name || "Barbearia dos Top's";
+      document.getElementById('cfg-brand-subtitle').value = state.brandCfg.subtitle || '';
+      document.getElementById('cfg-brand-logo-url').value = (state.brandCfg.logoSrc && !state.brandCfg.logoSrc.startsWith('data:')) ? state.brandCfg.logoSrc : '';
+      document.getElementById('cfg-logo-status').textContent = state.brandCfg.logoSrc
+        ? (state.brandCfg.logoSrc.startsWith('data:') ? '✓ Logo enviada do dispositivo' : '✓ Usando URL da logo')
+        : 'Usando emblema padrão';
+      applyTheme();
+      renderBarbersConfig();
+      document.getElementById('cfg-shop-wpp').value = state.shopWhatsapp || '';
+      document.getElementById('cfg-client-link-preview').textContent = getClientBookingUrl();
+      document.getElementById('sb-url').value = state.supabaseCfg.url || '';
+      document.getElementById('sb-key').value = state.supabaseCfg.key || '';
+      document.getElementById('cfg-razao').value = state.fiscalCfg.razao || '';
+      document.getElementById('cfg-cnpj').value = state.fiscalCfg.cnpj || '';
+      document.getElementById('cfg-im').value = state.fiscalCfg.im || '';
+      document.getElementById('cfg-env').value = state.fiscalCfg.env || 'homologacao';
+      document.getElementById('cfg-fiscal-endpoint').value = state.fiscalCfg.endpoint || '';
+      updateCloudBadge();
+    }
+
+    async function initSupabaseFromStorage() {
+      if (!state.supabaseCfg.url || !state.supabaseCfg.key) {
+        updateCloudBadge();
+        return;
+      }
+      if (typeof window.supabase === 'undefined') {
+        updateCloudBadge();
+        return;
+      }
+      try {
+        sbClient = window.supabase.createClient(state.supabaseCfg.url, state.supabaseCfg.key);
+        const { error } = await sbClient.from('services').select('id').limit(1);
+        if (error) throw error;
+        state.cloudConnected = true;
+        updateCloudBadge();
+        await syncFromSupabase(true);
+      } catch (err) {
+        console.warn('Supabase offline ou tabelas ainda não criadas:', err);
+        state.cloudConnected = false;
+        sbClient = null;
+        updateCloudBadge();
+      }
+    }
+
+    async function connectSupabase(e) {
+      e.preventDefault();
+      const url = document.getElementById('sb-url').value.trim();
+      const key = document.getElementById('sb-key').value.trim();
+      if (!url || !key) return;
+
+      if (typeof window.supabase === 'undefined') {
+        showToast('Biblioteca do Supabase não carregou. Verifique sua internet.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('sb-connect-btn');
+      btn.textContent = 'Conectando...';
+      btn.disabled = true;
+
+      try {
+        const client = window.supabase.createClient(url, key);
+        const { error } = await client.from('services').select('id').limit(1);
+        if (error) throw error;
+
+        sbClient = client;
+        state.supabaseCfg = { url, key };
+        state.cloudConnected = true;
+        localStorage.setItem(KEYS.SUPABASE_CFG, JSON.stringify(state.supabaseCfg));
+        updateCloudBadge();
+
+        await syncFromSupabase(false);
+        showToast('Conectado ao Supabase e dados sincronizados!', 'success');
+      } catch (err) {
+        state.cloudConnected = false;
+        sbClient = null;
+        updateCloudBadge();
+        showToast('Erro ao conectar: rode o Script SQL no Supabase e confira URL/Key.', 'error');
+        console.error(err);
+      } finally {
+        btn.textContent = 'Conectar & Sincronizar';
+        btn.disabled = false;
+      }
+    }
+
+    function disconnectSupabase() {
+      state.cloudConnected = false;
+      sbClient = null;
+      state.supabaseCfg = { url: '', key: '' };
+      localStorage.removeItem(KEYS.SUPABASE_CFG);
+      renderConfigTab();
+      showToast('Desconectado do Supabase. Voltando ao Modo Local.', 'info');
+    }
+
+    async function manualSyncSupabase() {
+      if (!state.cloudConnected || !sbClient) return;
+      showToast('Sincronizando com a nuvem...', 'info');
+      await syncToSupabase(false);
+      await syncFromSupabase(false);
+      showToast('Sincronização concluída!', 'success');
+    }
+
+    // Carrega dados do Supabase; se o banco ainda estiver vazio, envia os dados iniciais locais
+    async function syncFromSupabase(silent = true) {
+      if (!sbClient) return;
+      try {
+        const [srvRes, cliRes, aptRes, salRes] = await Promise.all([
+          sbClient.from('services').select('*'),
+          sbClient.from('clients').select('*'),
+          sbClient.from('appointments').select('*'),
+          sbClient.from('sales').select('*').order('created_at', { ascending: false })
+        ]);
+
+        const isEmptyCloud = (!srvRes.data || !srvRes.data.length) && (!cliRes.data || !cliRes.data.length);
+        if (isEmptyCloud) {
+          await syncToSupabase(true);
+          if (!silent) showToast('Dados iniciais enviados para o seu Supabase!', 'success');
+          return;
+        }
+
+        if (srvRes.data && srvRes.data.length) {
+          state.services = srvRes.data.map(r => ({
+            id: r.id, name: r.name, price: Number(r.price), duration: Number(r.duration) || 0, category: r.category
+          }));
+        }
+        if (cliRes.data && cliRes.data.length) {
+          state.clients = cliRes.data.map(r => ({
+            id: r.id, name: r.name, phone: r.phone || '', cpf: r.cpf || '', birthDate: r.birth_date || ''
+          }));
+        }
+        if (aptRes.data) {
+          state.appointments = aptRes.data.map(r => ({
+            id: r.id, date: r.date, time: r.time, barber: r.barber,
+            clientId: r.client_id, serviceIds: Array.isArray(r.service_ids) ? r.service_ids : [],
+            origin: r.origin || 'Manual', status: r.status || 'Confirmado'
+          }));
+        }
+        if (salRes.data) {
+          state.sales = salRes.data.map(r => ({
+            id: r.id, nfseNumber: r.nfse_number, createdAt: r.created_at, barber: r.barber,
+            items: Array.isArray(r.items) ? r.items : [], totalMinutes: Number(r.total_minutes) || 0,
+            subtotal: Number(r.subtotal) || 0, discount: Number(r.discount) || 0,
+            discountReason: r.discount_reason || '', total: Number(r.total) || 0,
+            paymentMethod: r.payment_method, fiscalMode: r.fiscal_mode,
+            cpf: r.cpf || '', clientName: r.client_name || 'Consumidor não identificado'
+          }));
+        }
+
+        saveAll(true);
+        updateBadges();
+        if (state.clientPortalMode) renderClientPortal();
+        if (state.activeTab === 'pdv') { renderCatalog(); renderPdvClientSelect(); }
+        if (state.activeTab === 'agenda') renderAgenda();
+        if (state.activeTab === 'clientes') renderClients();
+        if (state.activeTab === 'servicos') renderServicesTable();
+        if (state.activeTab === 'fechamento') renderFechamento();
+      } catch (err) {
+        console.error('Erro ao ler Supabase:', err);
+      }
+    }
+
+    // Envia alterações locais para o Supabase (upsert)
+    async function syncToSupabase(silent = true) {
+      if (!sbClient || !state.cloudConnected) return;
+      try {
+        if (state.services.length) {
+          await sbClient.from('services').upsert(state.services.map(s => ({
+            id: s.id, name: s.name, price: s.price, duration: s.duration || 0, category: s.category
+          })));
+        }
+        if (state.clients.length) {
+          await sbClient.from('clients').upsert(state.clients.map(c => ({
+            id: c.id, name: c.name, phone: c.phone, cpf: c.cpf, birth_date: c.birthDate
+          })));
+        }
+        if (state.appointments.length) {
+          await sbClient.from('appointments').upsert(state.appointments.map(a => ({
+            id: a.id, date: a.date, time: a.time, barber: a.barber,
+            client_id: a.clientId, service_ids: a.serviceIds, origin: a.origin, status: a.status
+          })));
+        }
+        if (state.sales.length) {
+          await sbClient.from('sales').upsert(state.sales.map(s => ({
+            id: s.id, nfse_number: s.nfseNumber, created_at: s.createdAt, barber: s.barber,
+            items: s.items, total_minutes: s.totalMinutes || 0, subtotal: s.subtotal,
+            discount: s.discount || 0, discount_reason: s.discountReason || '',
+            total: s.total, payment_method: s.paymentMethod, fiscal_mode: s.fiscalMode,
+            cpf: s.cpf || '', client_name: s.clientName
+          })));
+        }
+      } catch (err) {
+        console.error('Erro ao sincronizar com Supabase:', err);
+        if (!silent) showToast('Falha ao salvar na nuvem.', 'error');
+      }
+    }
+
+    function copySupabaseSQL() {
+      const sqlText = document.getElementById('supabase-sql-code').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = sqlText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Script SQL copiado! Cole no SQL Editor do Supabase.', 'success');
+      } catch (e) {
+        showToast('Não foi possível copiar automaticamente. Selecione o texto manualmente.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function saveFiscalConfig(e) {
+      e.preventDefault();
+      state.fiscalCfg = {
+        razao: document.getElementById('cfg-razao').value.trim() || 'BARBERPDV PRO ME',
+        cnpj: document.getElementById('cfg-cnpj').value.trim() || '00.000.000/0001-99',
+        im: document.getElementById('cfg-im').value.trim(),
+        env: document.getElementById('cfg-env').value,
+        endpoint: document.getElementById('cfg-fiscal-endpoint').value.trim()
+      };
+      saveAll(true);
+      showToast('Configuração fiscal (ME - Manaus/AM) salva!', 'success');
+    }
+
+    // =========================================================================
+    // 12. MODAL CONFIRMAÇÃO & INIT
+    // =========================================================================
+    function openConfirmModal(title, msg, cb) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      confirmCallback = cb;
+      const m = document.getElementById('modal-confirm');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const m = document.getElementById('modal-confirm');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      applyBrandUI();
+      populateBarberSelects();
+      initWppChat();
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+      setCatalogFilter('Todos');
+      setFiscalMode('sem_cpf');
+      selectPayment('PIX');
+      updateBadges();
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('modo') === 'cliente') {
+        enterClientPortalPreview(true);
+      } else {
+        switchTab('pdv');
+      }
+
+      initSupabaseFromStorage();
+    });
+  </script>
+</body>
+</html>
