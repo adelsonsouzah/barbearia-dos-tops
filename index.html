@@ -1285,7 +1285,7 @@
 
     const DEFAULT_SUPABASE_CFG = {
       url: 'https://otcfomvggocysdtlkznd.supabase.co',
-      key: ''
+      key: 'sb_publishable__38Jsyk7CN_9t0uHwJuKQw_SvH-R1ZR'
     };
 
     const DEFAULT_BARBERS = [
@@ -1645,7 +1645,11 @@
         state.campaign = { ...DEFAULT_CAMPAIGN, ...(JSON.parse(localStorage.getItem(KEYS.CAMPAIGN) || 'null') || {}) };
         state.brand = { ...DEFAULT_BRAND, ...(JSON.parse(localStorage.getItem(KEYS.BRAND) || 'null') || {}) };
         state.fiscal = { ...DEFAULT_FISCAL, ...(JSON.parse(localStorage.getItem(KEYS.FISCAL) || 'null') || {}) };
-        state.supabase = { ...DEFAULT_SUPABASE_CFG, ...(JSON.parse(localStorage.getItem(KEYS.SUPABASE) || 'null') || {}) };
+        const savedSupa = JSON.parse(localStorage.getItem(KEYS.SUPABASE) || 'null') || {};
+        state.supabase = {
+          url: savedSupa.url || DEFAULT_SUPABASE_CFG.url,
+          key: savedSupa.key || DEFAULT_SUPABASE_CFG.key
+        };
         state.shopWhatsapp = localStorage.getItem(KEYS.SHOP_WPP) || '5592992478524';
         state.theme = localStorage.getItem(KEYS.THEME) || 'dark';
         state.adminPinHash = localStorage.getItem(KEYS.ADMIN_PIN_HASH) || '';
