@@ -1231,13 +1231,12 @@ alter table sales disable row level security;</pre>
     // Conexão padrão pré-configurada da Barbearia dos Top's (Publishable Key é pública por design)
     const DEFAULT_SUPABASE_CFG = {
       url: 'https://otcfomvggocysdtlkznd.supabase.co',
-      key: 'sb_publishable__38Jsyk7CN_9t0uHwJuKQw_SvH-R1ZR'
+      key: ''
     };
 
     const DEFAULT_BARBERS = [
       { id: 'bar-1', name: 'Rolimar', schedule: 'Seg a Sáb • 09h às 20h (blocos de 30 min)' },
-      { id: 'bar-2', name: 'Lucas', schedule: 'Seg a Sáb • 09h às 19h (blocos de 30 min)' },
-      { id: 'bar-3', name: 'Marcos', schedule: 'Qua a Dom • 09h às 19h (blocos de 30 min)' }
+      { id: 'bar-2', name: 'William', schedule: 'Seg a Sáb • 09h às 20h (blocos de 30 min)' }
     ];
 
     const DEFAULT_SERVICES = [
@@ -1253,14 +1252,40 @@ alter table sales disable row level security;</pre>
     const DEFAULT_CAMPAIGN = {
       leadDays: 30,
       rewardType: '50% de Desconto',
-      template: '🎉 Olá {nome}! Seu aniversário está chegando e na Barbearia dos Top\'s você ganhou {premio} como presente! Responda aqui para reservar seu horário.'
+      template: "Olá {nome}! 🎉 Seu aniversário está chegando e a Barbearia dos Top's preparou um presente especial: {premio}! Agende seu horário com a gente!"
     };
 
-    // Grade de 30 em 30 minutos (09:00 até 18:30, encerrando às 19:00)
+    // Grade padrão de 30 em 30 minutos (09:00 até 19:30, encerrando às 20:00)
     const TIME_SLOTS = [];
-    for (let h = 9; h < 19; h++) {
+    for (let h = 9; h < 20; h++) {
       TIME_SLOTS.push(`${String(h).padStart(2, '0')}:00`);
       TIME_SLOTS.push(`${String(h).padStart(2, '0')}:30`);
+    }
+
+    // Lê automaticamente o expediente do barbeiro (ex: "09h às 20h", "08:30 às 21h") e gera os blocos de 30 min
+    function getTimeSlotsForBarber(barberName) {
+      const barber = state.barbers.find(b => b.name === barberName);
+      const sched = barber && barber.schedule ? barber.schedule : '';
+      const match = sched.match(/(\d{1,2})(?:h|:(\d{2}))?\s*(?:às|as|a|-|até)\s*(\d{1,2})(?:h|:(\d{2}))?/i);
+      let startMins = 9 * 60;
+      let endMins = 20 * 60;
+      if (match) {
+        const sh = Math.min(23, Math.max(0, parseInt(match[1], 10)));
+        const sm = match[2] ? parseInt(match[2], 10) : 0;
+        const eh = Math.min(24, Math.max(1, parseInt(match[3], 10)));
+        const em = match[4] ? parseInt(match[4], 10) : 0;
+        if (eh * 60 + em > sh * 60 + sm) {
+          startMins = sh * 60 + sm;
+          endMins = eh * 60 + em;
+        }
+      }
+      const slots = [];
+      for (let m = startMins; m + 30 <= endMins; m += 30) {
+        const hh = Math.floor(m / 60);
+        const mm = m % 60;
+        slots.push(`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
+      }
+      return slots.length ? slots : TIME_SLOTS;
     }
 
     const DEFAULT_EMBLEM_SVG = `
@@ -1793,8 +1818,7 @@ alter table sales disable row level security;</pre>
     }
 
     function calcEndTime(startTime, blocks) {
-      const idx = TIME_SLOTS.indexOf(startTime);
-      if (idx === -1) return startTime;
+      if (!startTime || !startTime.includes(':')) return startTime || '';
       const startParts = startTime.split(':').map(Number);
       const totalMins = startParts[0] * 60 + startParts[1] + blocks * 30;
       const eh = Math.floor(totalMins / 60);
@@ -1804,15 +1828,16 @@ alter table sales disable row level security;</pre>
 
     function buildOccupiedMap(dateISO, barberName, excludeAptId = null) {
       const map = {};
+      const slots = getTimeSlotsForBarber(barberName);
       state.appointments
         .filter(a => a.date === dateISO && a.barber === barberName && a.status !== 'Cancelado' && a.id !== excludeAptId)
         .forEach(a => {
-          const startIdx = TIME_SLOTS.indexOf(a.time);
+          const startIdx = slots.indexOf(a.time);
           if (startIdx === -1) return;
           const mins = getAppointmentDurationMinutes(a.serviceIds);
           const blocks = getBlocksNeeded(mins);
           for (let i = 0; i < blocks; i++) {
-            const slot = TIME_SLOTS[startIdx + i];
+            const slot = slots[startIdx + i];
             if (slot) {
               map[slot] = {
                 apt: a,
@@ -1829,17 +1854,18 @@ alter table sales disable row level security;</pre>
     }
 
     function getAvailableStartSlots(dateISO, barberName, blocksNeeded) {
+      const slots = getTimeSlotsForBarber(barberName);
       const occupied = buildOccupiedMap(dateISO, barberName);
       const available = [];
-      for (let i = 0; i <= TIME_SLOTS.length - blocksNeeded; i++) {
+      for (let i = 0; i <= slots.length - blocksNeeded; i++) {
         let ok = true;
         for (let j = 0; j < blocksNeeded; j++) {
-          if (occupied[TIME_SLOTS[i + j]]) {
+          if (occupied[slots[i + j]]) {
             ok = false;
             break;
           }
         }
-        if (ok) available.push(TIME_SLOTS[i]);
+        if (ok) available.push(slots[i]);
       }
       return available;
     }
@@ -2303,8 +2329,9 @@ alter table sales disable row level security;</pre>
       document.getElementById('agenda-grid-title').textContent = `Grade de ${state.agendaBarber} — ${formatDateBR(state.agendaDate)}`;
       document.getElementById('agenda-barber-schedule').textContent = barberObj ? barberObj.schedule : '';
 
+      const barberSlots = getTimeSlotsForBarber(state.agendaBarber);
       const occupiedMap = buildOccupiedMap(state.agendaDate, state.agendaBarber);
-      document.getElementById('agenda-slots-grid').innerHTML = TIME_SLOTS.map(slot => {
+      document.getElementById('agenda-slots-grid').innerHTML = barberSlots.map(slot => {
         const occ = occupiedMap[slot];
         if (!occ) {
           return `
@@ -3526,29 +3553,34 @@ alter table sales disable row level security;</pre>
         const sel = state.cpServiceIds.includes(s.id);
         return `
           <button type="button" onclick="cpToggleService('${s.id}')" class="text-left p-3 rounded-xl border transition ${sel ? 'bg-amber-500/20 border-amber-500 text-amber-200' : 'bg-zinc-950 border-zinc-800 text-zinc-200 hover:border-zinc-700'}">
-            <div class="flex justify-between items-center gap-2">
+            <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-xs">${escapeHTML(s.name)}</span>
               <span class="font-extrabold text-xs text-amber-400">${formatBRL(s.price)}</span>
             </div>
-            <p class="text-[11px] text-zinc-400 mt-1">Duração: ${s.duration || 30} min</p>
+            <p class="text-[11px] text-zinc-400 mt-1">⏱ Duração: ${s.duration || 30} min</p>
           </button>
         `;
       }).join('');
 
-      const totalVal = state.cpServiceIds.reduce((sum, id) => {
-        const s = state.services.find(x => x.id === id);
-        return sum + (s ? Number(s.price) : 0);
-      }, 0);
-      const totalMins = state.cpServiceIds.length ? getAppointmentDurationMinutes(state.cpServiceIds) : 0;
-      const blocks = state.cpServiceIds.length ? getBlocksNeeded(totalMins) : 1;
+      const selectedSrvs = state.cpServiceIds.map(id => state.services.find(x => x.id === id)).filter(Boolean);
+      const totalPrice = selectedSrvs.reduce((s, x) => s + Number(x.price || 0), 0);
+      const mins = selectedSrvs.length ? getAppointmentDurationMinutes(state.cpServiceIds) : 30;
+      const blocks = getBlocksNeeded(mins);
 
-      document.getElementById('cp-duration-box').innerHTML = state.cpServiceIds.length
-        ? `<span>⏱ Tempo estimado: <strong>${totalMins} min</strong> (reserva ${formatDuration(blocks * 30)})</span><strong class="text-amber-400">${formatBRL(totalVal)}</strong>`
-        : `<span>Selecione um ou mais serviços acima</span><strong class="text-amber-400">R$ 0,00</strong>`;
+      const durBox = document.getElementById('cp-duration-box');
+      if (selectedSrvs.length) {
+        durBox.innerHTML = `<span>⏱ Tempo estimado: <strong>${mins} min</strong> (${blocks} bloco${blocks > 1 ? 's' : ''})</span><strong class="text-amber-400">${formatBRL(totalPrice)}</strong>`;
+      } else {
+        durBox.innerHTML = `<span>Selecione um ou mais serviços acima</span><strong class="text-amber-400">R$ 0,00</strong>`;
+      }
 
       document.getElementById('cp-barbers-list').innerHTML = state.barbers.map(b => {
         const active = b.name === state.cpBarber;
-        return `<button type="button" onclick="cpSelectBarber('${escapeHTML(b.name)}')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">✂ ${escapeHTML(b.name)}</button>`;
+        return `
+          <button type="button" onclick="cpSelectBarber('${escapeHTML(b.name)}')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">
+            ✂ ${escapeHTML(b.name)}
+          </button>
+        `;
       }).join('');
 
       const days = [0, 1, 2, 3, 4].map(i => getDateOffsetISO(i));
@@ -3556,21 +3588,58 @@ alter table sales disable row level security;</pre>
         const active = iso === state.cpDate;
         const [, m, d] = iso.split('-');
         return `
-          <button type="button" onclick="cpSelectDate('${iso}')" class="py-2 px-2 rounded-xl text-center border transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400 font-bold' : 'bg-zinc-950 border-zinc-800 text-zinc-300'}">
-            <span class="block text-[11px] capitalize">${formatShortDayLabel(iso, idx)}</span>
-            <span class="block text-[10px] opacity-80">${d}/${m}</span>
+          <button type="button" onclick="cpSelectDate('${iso}')" class="py-2 px-2 rounded-xl text-center border transition ${active ? 'bg-amber-500 text-zinc-950 border-amber-400 font-bold' : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">
+            <span class="block text-xs capitalize">${formatShortDayLabel(iso, idx)}</span>
+            <span class="block text-[11px] opacity-80">${d}/${m}</span>
           </button>
         `;
       }).join('');
 
-      const slots = getAvailableStartSlots(state.cpDate, state.cpBarber, blocks);
+      const allSlots = getTimeSlotsForBarber(state.cpBarber);
+      const occupiedMap = buildOccupiedMap(state.cpDate, state.cpBarber);
+      const availableSet = new Set(getAvailableStartSlots(state.cpDate, state.cpBarber, blocks));
       const slotsEl = document.getElementById('cp-slots-list');
-      if (!slots.length) {
-        slotsEl.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-zinc-400 bg-zinc-950 rounded-xl border border-zinc-800">Sem horários livres neste dia para ${escapeHTML(state.cpBarber)}.</div>`;
+
+      if (!allSlots.length) {
+        slotsEl.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-zinc-400 bg-zinc-950 rounded-xl border border-zinc-800">Sem horários configurados para ${escapeHTML(state.cpBarber)}.</div>`;
       } else {
-        slotsEl.innerHTML = slots.map(t => {
+        const legend = `
+          <div class="col-span-full flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 pb-1">
+            <span>Expediente: <strong>${escapeHTML((state.barbers.find(b => b.name === state.cpBarber) || {}).schedule || '09h às 20h')}</strong></span>
+            <span class="flex items-center gap-2.5">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Livre</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span> Ocupado</span>
+            </span>
+          </div>
+        `;
+
+        slotsEl.innerHTML = legend + allSlots.map(t => {
+          const isOccupied = !!occupiedMap[t];
+          const isAvailable = availableSet.has(t);
           const active = t === state.cpTime;
-          return `<button type="button" onclick="cpSelectTime('${t}')" class="py-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-emerald-500 text-zinc-950 border-emerald-400' : 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300 hover:bg-emerald-900/40'}">${t}</button>`;
+
+          if (isOccupied) {
+            return `
+              <button type="button" disabled title="Horário já reservado" class="py-2 px-1 rounded-xl text-xs font-semibold border bg-rose-950/30 border-rose-500/25 text-rose-300/60 cursor-not-allowed flex flex-col items-center leading-tight">
+                <span class="line-through">${t}</span>
+                <span class="text-[9px] font-bold uppercase tracking-wide text-rose-400/80 mt-0.5">Ocupado</span>
+              </button>
+            `;
+          }
+          if (!isAvailable) {
+            return `
+              <button type="button" disabled title="Tempo insuficiente para os serviços escolhidos antes do próximo horário ou fechamento" class="py-2 px-1 rounded-xl text-xs font-semibold border bg-zinc-950/70 border-zinc-800 text-zinc-500 cursor-not-allowed flex flex-col items-center leading-tight">
+                <span>${t}</span>
+                <span class="text-[9px] uppercase tracking-wide text-zinc-500 mt-0.5">Indisponível</span>
+              </button>
+            `;
+          }
+          return `
+            <button type="button" onclick="cpSelectTime('${t}')" class="py-2 px-1 rounded-xl text-xs font-bold border transition flex flex-col items-center leading-tight ${active ? 'bg-emerald-500 text-zinc-950 border-emerald-400 shadow-md' : 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300 hover:bg-emerald-900/40'}">
+              <span>${t}</span>
+              <span class="text-[9px] font-semibold uppercase tracking-wide ${active ? 'text-zinc-950/80' : 'text-emerald-400/80'} mt-0.5">${active ? 'Selecionado' : 'Livre'}</span>
+            </button>
+          `;
         }).join('');
       }
     }
