@@ -1895,8 +1895,21 @@
         }
         if (!rSales.error && rSales.data) {
           state.sales = rSales.data.map(s => {
-            const net = Number(s.net_total || 0);
-            return { id: s.id, createdAt: s.created_at, clientName: s.client_name, clientCpf: s.client_cpf || '', barber: s.barber, paymentMethod: s.payment_method, grossTotal: Number(s.gross_total || 0), discountTotal: Number(s.discount_total || 0), netTotal: net, nfseNumber: s.nfse_number || '', items: Array.isArray(s.items) ? s.items : [], nfseStatus: s.nfse_number ? 'Emitida' : 'Pendente (Dinheiro)', ...calcPartnerSplitForSale(s.items || [], s.barber, net) };
+            const itemsArr = Array.isArray(s.items) ? s.items : [];
+            const itemsSum = itemsArr.reduce((acc, it) => acc + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+            const rawNet = Number(s.net_total);
+            const net = (isNaN(rawNet) || rawNet === 0) && itemsSum > 0 ? Math.max(0, itemsSum - Number(s.discount_total || 0)) : (isNaN(rawNet) ? 0 : rawNet);
+            return {
+              id: s.id, createdAt: s.created_at, clientName: s.client_name,
+              clientCpf: s.client_cpf || '', barber: s.barber,
+              paymentMethod: s.payment_method,
+              grossTotal: Number(s.gross_total || itemsSum || net),
+              discountTotal: Number(s.discount_total || 0),
+              netTotal: net,
+              nfseNumber: s.nfse_number || '', items: itemsArr,
+              nfseStatus: s.nfse_number ? 'Emitida' : 'Pendente (Dinheiro)',
+              ...calcPartnerSplitForSale(itemsArr, s.barber, net)
+            };
           });
         }
         if (!rSettings.error && rSettings.data) {
@@ -2710,6 +2723,261 @@
       saveOpsMetaCloud();
       renderServicesTable(); renderCatalog(); updateBadges();
       showToast('Item removido da nuvem!', 'info');
+    }
+
+    // =========================================================================
+    // 13. ABA 6: FECHAMENTO DE CAIXA, GAVETA, SALÃO-PARCEIRO & DANFSe
+    // =========================================================================
+    function getTodayCashSalesTotal() {
+      const todayISO = getDateOffsetISO(0);
+      return state.sales
+        .filter(v => v.paymentMethod === 'Dinheiro' && getSaleDateISO(v) === todayISO)
+        .reduce((s, v) => s + Number(v.netTotal || 0), 0);
+    }
+
+    function updateCashDrawerUI() {
+      const openEl = document.getElementById('drawer-opening-float');
+      const outEl = document.getElementById('drawer-cash-out');
+      const cntEl = document.getElementById('drawer-counted-cash');
+      const salesEl = document.getElementById('drawer-cash-sales');
+      const expEl = document.getElementById('drawer-expected-cash');
+      const badgeEl = document.getElementById('drawer-diff-badge');
+      if (!openEl || !salesEl || !expEl || !badgeEl) return;
+
+      const opening = Number(state.cashDrawer?.openingFloat || 0);
+      const cashOut = Number(state.cashDrawer?.cashOut || 0);
+      const cashSales = getTodayCashSalesTotal();
+      const expected = Math.max(0, opening + cashSales - cashOut);
+
+      if (document.activeElement !== openEl) openEl.value = opening || '';
+      if (document.activeElement !== outEl) outEl.value = cashOut || '';
+      if (document.activeElement !== cntEl && state.cashDrawer?.countedCash !== '' && state.cashDrawer?.countedCash !== undefined) {
+        cntEl.value = state.cashDrawer.countedCash;
+      }
+
+      salesEl.textContent = formatBRL(cashSales);
+      expEl.textContent = formatBRL(expected);
+
+      const countedRaw = cntEl.value;
+      if (countedRaw === '' || countedRaw === null || countedRaw === undefined) {
+        badgeEl.textContent = 'Informe o valor contado';
+        badgeEl.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-zinc-800 text-zinc-300';
+      } else {
+        const diff = Math.round((Number(countedRaw) - expected) * 100) / 100;
+        if (Math.abs(diff) < 0.01) {
+          badgeEl.textContent = '✅ Gaveta Batida!';
+          badgeEl.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        } else if (diff > 0) {
+          badgeEl.textContent = `▲ Sobra de ${formatBRL(diff)}`;
+          badgeEl.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-sky-500/20 text-sky-400 border border-sky-500/30';
+        } else {
+          badgeEl.textContent = `▼ Falta de ${formatBRL(Math.abs(diff))}`;
+          badgeEl.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30';
+        }
+      }
+    }
+
+    function onCashDrawerInput() {
+      state.cashDrawer = {
+        date: getDateOffsetISO(0),
+        openingFloat: parseFloat(document.getElementById('drawer-opening-float')?.value || '0') || 0,
+        cashOut: parseFloat(document.getElementById('drawer-cash-out')?.value || '0') || 0,
+        countedCash: document.getElementById('drawer-counted-cash')?.value ?? ''
+      };
+      updateCashDrawerUI();
+    }
+
+    async function saveCashDrawer(notify = false) {
+      onCashDrawerInput();
+      saveAll(false);
+      await saveAppSettingCloud('cash_drawer', state.cashDrawer);
+      if (notify) showToast('Conferência de gaveta salva!', 'success');
+    }
+
+    function renderCaixa() {
+      const total = state.sales.reduce((s, v) => s + Number(v.netTotal || 0), 0);
+      const partnerTotal = state.sales.reduce((s, v) => s + Number(v.barberShare || 0), 0);
+      const salonBase = Math.max(0, total - partnerTotal);
+      const avg = state.sales.length ? total / state.sales.length : 0;
+      const pendingDin = state.sales.filter(v => !v.nfseNumber).length;
+
+      document.getElementById('kpi-total-sales').textContent = formatBRL(total);
+      document.getElementById('kpi-count-sales').textContent = `${state.sales.length} venda(s)`;
+      document.getElementById('kpi-partner-share').textContent = formatBRL(partnerTotal);
+      document.getElementById('kpi-salon-base').textContent = formatBRL(salonBase);
+      document.getElementById('kpi-tax-saving').textContent = `Economia est. DAS (~6%): ${formatBRL(partnerTotal * 0.06)}`;
+      document.getElementById('kpi-ticket-avg').textContent = formatBRL(avg);
+      document.getElementById('kpi-pending-dinheiro').textContent = `${pendingDin} pendente(s) em Dinheiro`;
+
+      updateCashDrawerUI();
+
+      // Por pagamento
+      const payEl = document.getElementById('caixa-by-payment');
+      if (payEl) {
+        payEl.innerHTML = ['PIX', 'Crédito', 'Débito', 'Dinheiro'].map(m => {
+          const sum = state.sales.filter(v => v.paymentMethod === m).reduce((s, v) => s + Number(v.netTotal || 0), 0);
+          return `<div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3"><p class="text-[11px] text-zinc-400">${m}</p><p class="text-sm font-extrabold text-zinc-100 mt-0.5">${formatBRL(sum)}</p></div>`;
+        }).join('');
+      }
+
+      // Por barbeiro
+      const brbEl = document.getElementById('caixa-by-barber');
+      if (brbEl) {
+        brbEl.innerHTML = state.barbers.map(b => {
+          const bSales = state.sales.filter(v => v.barber === b.name);
+          const bGross = bSales.reduce((s, v) => s + Number(v.netTotal || 0), 0);
+          const bRepasse = bSales.reduce((s, v) => s + Number(v.barberShare || 0), 0);
+          const bVales = state.financeEntries.filter(f => f.type === 'vale' && f.barber === b.name).reduce((s, f) => s + Number(f.amount || 0), 0);
+          const bNetPay = Math.max(0, bRepasse - bVales);
+          const isSocio = b.partnerMode === 'socio';
+          return `
+            <div class="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs">
+              <div>
+                <p class="font-bold text-zinc-100">✂ ${escapeHTML(b.name)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">${isSocio ? 'Sócio (100% Salão)' : `Parceiro MEI (${b.commissionPct || 50}%)`}</span></p>
+                <p class="text-[11px] text-zinc-400">${bSales.length} atend. • Gerou ${formatBRL(bGross)}${bVales > 0 ? ` • Vales: -${formatBRL(bVales)}` : ''}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[10px] text-zinc-400">${bVales > 0 ? 'A Pagar (Líq.)' : 'Repasse'}</p>
+                <p class="font-extrabold ${isSocio ? 'text-zinc-400' : 'text-sky-400'}">${formatBRL(bVales > 0 ? bNetPay : bRepasse)}</p>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // Tabela de vendas
+      const tbody = document.getElementById('sales-table-body');
+      if (!tbody) return;
+      if (!state.sales.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-zinc-500">Nenhuma venda registrada ainda.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.sales.map(v => {
+        const dt = new Date(v.createdAt);
+        const dtStr = isNaN(dt) ? '-' : dt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const itensStr = (v.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+        const nfBtn = v.nfseNumber
+          ? `<button onclick="openSaleDanfse('${v.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold text-[11px]">NFS-e #${escapeHTML(v.nfseNumber)}</button>`
+          : `<button onclick="emitPendingNfse('${v.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold text-[11px]">Emitir NFS-e</button>`;
+        const emissorBtn = `<button onclick="copyAndOpenEmissorNacional('${v.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-[11px]" title="Copiar dados e abrir Emissor Nacional (nfse.gov.br)">🏛️ Portal</button>`;
+        return `
+          <tr class="hover:bg-zinc-800/40 transition">
+            <td class="py-3 px-2 text-zinc-400 whitespace-nowrap">${dtStr}</td>
+            <td class="py-3 px-2"><p class="font-bold text-zinc-100">${escapeHTML(v.clientName)}</p><p class="text-[11px] text-zinc-400 truncate max-w-xs">${escapeHTML(itensStr)}</p></td>
+            <td class="py-3 px-2"><p class="font-semibold text-zinc-200">${escapeHTML(v.barber)}</p><p class="text-[10px] text-sky-400">Repasse: ${formatBRL(v.barberShare || 0)}</p></td>
+            <td class="py-3 px-2 text-zinc-300">${escapeHTML(v.paymentMethod)}</td>
+            <td class="py-3 px-2 text-right font-extrabold text-amber-400">${formatBRL(v.netTotal)}</td>
+            <td class="py-3 px-2 text-right whitespace-nowrap space-x-1">${nfBtn}${emissorBtn}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function buildNfseDescriptionText(sale) {
+      if (!sale) return '';
+      const itensTxt = (sale.items || []).map(i => `${i.qty}x ${i.name} (${formatBRL(i.price * i.qty)})`).join(', ');
+      let desc = `Serviços prestados na ${state.brand.name}: ${itensTxt}. Forma de pagamento: ${sale.paymentMethod}.`;
+      if (sale.barberShare > 0) {
+        desc += ` | Lei Salão-Parceiro (13.352/2016): Profissional ${sale.barber}${sale.partnerCnpj ? ' - CNPJ ' + sale.partnerCnpj : ''} | Cota-Parte Profissional: ${formatBRL(sale.barberShare)} | Base Tributável Salão: ${formatBRL(sale.salonShare)}.`;
+      }
+      return desc;
+    }
+
+    function copyQuickField(text, label) {
+      if (copyTextFallback(text)) showToast(`${label} copiado!`, 'success');
+      else showToast(`${label}: ${text}`, 'info');
+    }
+
+    function copyAndOpenEmissorNacional(saleId) {
+      const sale = state.sales.find(x => x.id === saleId);
+      if (!sale) return;
+      copyTextFallback(buildNfseDescriptionText(sale));
+      showToast('Discriminação copiada! Abrindo Emissor Nacional (nfse.gov.br)...', 'success');
+      window.open('https://www.nfse.gov.br/EmissorNacional', '_blank', 'noopener');
+    }
+
+    function openSaleDanfse(saleId) {
+      const s = state.sales.find(x => x.id === saleId);
+      if (s) showDanfseModal(s);
+    }
+
+    function emitPendingNfse(saleId) {
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s) return;
+      s.nfseNumber = String(1000 + state.sales.length + Math.floor(Math.random() * 90));
+      s.nfseStatus = 'Emitida';
+      saveAll();
+      renderCaixa();
+      showDanfseModal(s);
+      showToast(`NFS-e Nº ${s.nfseNumber} emitida!`, 'success');
+    }
+
+    function showDanfseModal(sale) {
+      document.getElementById('danfse-title').textContent = `DANFSe Nº ${sale.nfseNumber || 'PROVISÓRIA'}`;
+      const itens = (sale.items || []).map(i => `<li>${i.qty}x ${escapeHTML(i.name)} — ${formatBRL(i.price * i.qty)}</li>`).join('');
+      const descText = buildNfseDescriptionText(sale);
+      const valorVirgula = Number(sale.netTotal || 0).toFixed(2).replace('.', ',');
+      const partnerHTML = sale.barberShare > 0
+        ? `<div class="bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-1 text-[11px] text-sky-900">
+             <p class="font-extrabold">Rateio — Lei do Salão-Parceiro (Lei nº 13.352/2016)</p>
+             <p>Profissional-Parceiro: <strong>${escapeHTML(sale.barber)}</strong> ${sale.partnerCnpj ? `(CNPJ: ${escapeHTML(sale.partnerCnpj)})` : ''}</p>
+             <p>Cota-Parte Profissional (Deduzida): <strong>${formatBRL(sale.barberShare)}</strong> • Base Tributável Salão (ME): <strong>${formatBRL(sale.salonShare)}</strong></p>
+           </div>` : '';
+
+      document.getElementById('danfse-content').innerHTML = `
+        <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3 space-y-1">
+          <p class="font-extrabold text-zinc-900">${escapeHTML(state.fiscal.razaoSocial)} (${escapeHTML(state.fiscal.nomeFantasia)})</p>
+          <p class="text-zinc-600">CNPJ: ${escapeHTML(state.fiscal.cnpj)} • IM: ${escapeHTML(state.fiscal.im)}</p>
+          <p class="text-zinc-600">CNAE: ${escapeHTML(state.fiscal.cnae)} • LC 116: ${escapeHTML(state.fiscal.lc116)}</p>
+        </div>
+        <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3 space-y-1">
+          <p class="text-[11px] text-zinc-500 uppercase font-bold">Tomador do Serviço</p>
+          <p class="font-bold">${escapeHTML(sale.clientName)} ${sale.clientCpf ? `— CPF: ${escapeHTML(sale.clientCpf)}` : '(Consumidor não identificado)'}</p>
+        </div>
+        <div>
+          <p class="text-[11px] text-zinc-500 uppercase font-bold mb-1">Discriminação dos Serviços</p>
+          <ul class="list-disc pl-4 space-y-0.5 text-zinc-700">${itens}</ul>
+        </div>
+        ${partnerHTML}
+        <div class="flex justify-between items-center bg-amber-50 border border-amber-200 rounded-xl p-3">
+          <span class="font-bold text-zinc-800">Valor Líquido (${escapeHTML(sale.paymentMethod)})</span>
+          <span class="text-base font-extrabold text-amber-700">${formatBRL(sale.netTotal)}</span>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">⚡ Cópia Rápida para o Emissor Nacional (nfse.gov.br)</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${sale.clientCpf ? `<button type="button" onclick="copyQuickField('${escapeHTML(sale.clientCpf.replace(/\D/g, ''))}', 'CPF do Cliente')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px] hover:bg-emerald-100">📋 CPF (${escapeHTML(sale.clientCpf)})</button>` : ''}
+            <button type="button" onclick="copyQuickField('${valorVirgula}', 'Valor do Serviço')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px] hover:bg-emerald-100">📋 Valor (${valorVirgula})</button>
+            <button type="button" onclick="copyQuickField(buildNfseDescriptionText(state.sales.find(x => x.id === '${sale.id}')), 'Discriminação')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px] hover:bg-emerald-100">📋 Discriminação</button>
+          </div>
+          <p class="text-[10px] text-emerald-700 leading-snug">${escapeHTML(descText)}</p>
+        </div>`;
+      const emissorBtn = document.getElementById('danfse-emissor-btn');
+      if (emissorBtn) emissorBtn.onclick = () => copyAndOpenEmissorNacional(sale.id);
+      const modal = document.getElementById('modal-danfse');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function closeDanfseModal() {
+      const modal = document.getElementById('modal-danfse');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    function exportCSV() {
+      if (!state.sales.length) { showToast('Nenhuma venda para exportar.', 'error'); return; }
+      const header = ['DataHora', 'Cliente', 'CPF', 'Barbeiro', 'RegimeBarbeiro', 'CNPJParceiro', 'Pagamento', 'Bruto', 'Desconto', 'Liquido', 'CotaBarbeiro', 'BaseSalaoME', 'NFSe', 'StatusNFSe'];
+      const rows = state.sales.map(v => [
+        v.createdAt, `"${(v.clientName || '').replace(/"/g, '""')}"`, v.clientCpf || '', v.barber || '',
+        v.partnerMode || 'parceiro', v.partnerCnpj || '', v.paymentMethod || '',
+        Number(v.grossTotal || 0).toFixed(2), Number(v.discountTotal || 0).toFixed(2), Number(v.netTotal || 0).toFixed(2),
+        Number(v.barberShare || 0).toFixed(2), Number(v.salonShare || v.netTotal || 0).toFixed(2),
+        v.nfseNumber || '', v.nfseStatus || (v.nfseNumber ? 'Emitida' : 'Pendente (Dinheiro)')
+      ].join(';'));
+      const csv = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `fechamento-barbearia-dos-tops-${getDateOffsetISO(0)}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast('Relatório CSV exportado para o contador!', 'success');
     }
 
     // =========================================================================
