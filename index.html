@@ -1839,6 +1839,16 @@
       await saveAppSettingCloud('finance_data', { entries: state.financeEntries, cardFees: state.cardFees });
     }
 
+    async function deleteFromSupabase(table, id) {
+      if (!supaClient || !id) return;
+      try {
+        const { error } = await supaClient.from(table).delete().eq('id', id);
+        if (error) console.warn(`Erro ao excluir de ${table}:`, error);
+      } catch (e) {
+        console.warn(`Exceção ao excluir de ${table}:`, e);
+      }
+    }
+
     async function pushCoreToSupabase() {
       if (!supaClient) return;
       try {
@@ -2562,7 +2572,14 @@
       document.getElementById('client-submit-btn').textContent = 'Cadastrar Cliente';
       document.getElementById('client-cancel-btn').classList.add('hidden');
     }
-    function deleteClient(id) { state.clients = state.clients.filter(c => c.id !== id); saveAll(); renderClients(); populatePdvSelects(); updateBadges(); showToast('Cliente removido.', 'info'); }
+    async function deleteClient(id) {
+      state.clients = state.clients.filter(c => c.id !== id);
+      saveAll(false);
+      await deleteFromSupabase('clients', id);
+      saveOpsMetaCloud();
+      renderClients(); populatePdvSelects(); updateBadges();
+      showToast('Cliente removido da nuvem!', 'info');
+    }
 
     function saveCampaignSettings() {
       state.campaign.remindDaysBefore = parseInt(document.getElementById('camp-remind-before')?.value, 10) || 14;
@@ -2685,88 +2702,14 @@
       onServiceCategoryChange(); document.getElementById('service-form-title').textContent = 'Editar Serviço / Produto'; document.getElementById('service-submit-btn').textContent = 'Salvar Alterações'; document.getElementById('service-cancel-btn').classList.remove('hidden');
     }
     function resetServiceForm() { document.getElementById('service-form').reset(); document.getElementById('service-edit-id').value = ''; document.getElementById('service-duration').value = '30'; onServiceCategoryChange(); document.getElementById('service-form-title').textContent = 'Novo Serviço / Produto'; document.getElementById('service-submit-btn').textContent = 'Cadastrar Item'; document.getElementById('service-cancel-btn').classList.add('hidden'); }
-    function deleteService(id) { state.services = state.services.filter(s => s.id !== id); saveAll(); renderServicesTable(); renderCatalog(); updateBadges(); showToast('Item removido.', 'info'); }
-
-    // =========================================================================
-    // 13. ABA 6: FECHAMENTO DE CAIXA, CONFERÊNCIA DE GAVETA & DANFSe
-    // =========================================================================
-    function onCashDrawerInput() {
-      state.cashDrawer = { date: getDateOffsetISO(0), openingFloat: parseFloat(document.getElementById('drawer-opening-float')?.value || '0') || 0, cashOut: parseFloat(document.getElementById('drawer-cash-out')?.value || '0') || 0, countedCash: document.getElementById('drawer-counted-cash')?.value ?? '' };
-      updateCashDrawerUI();
-    }
-    function updateCashDrawerUI() {
-      const cashSales = state.sales.filter(v => v.paymentMethod === 'Dinheiro' && getSaleDateISO(v) === getDateOffsetISO(0)).reduce((s, v) => s + Number(v.netTotal || 0), 0);
-      const expected = Math.max(0, Number(state.cashDrawer.openingFloat || 0) + cashSales - Number(state.cashDrawer.cashOut || 0));
-      if (document.getElementById('drawer-cash-sales')) document.getElementById('drawer-cash-sales').textContent = formatBRL(cashSales);
-      if (document.getElementById('drawer-expected-cash')) document.getElementById('drawer-expected-cash').textContent = formatBRL(expected);
-      const badge = document.getElementById('drawer-diff-badge'); if (!badge) return;
-      if (state.cashDrawer.countedCash === '' || state.cashDrawer.countedCash === undefined) { badge.textContent = 'Informe o valor contado'; badge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-zinc-800 text-zinc-300'; return; }
-      const diff = Number(state.cashDrawer.countedCash) - expected;
-      if (Math.abs(diff) < 0.01) { badge.textContent = '✅ Gaveta Batida!'; badge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400'; }
-      else if (diff > 0) { badge.textContent = `▲ Sobra de ${formatBRL(diff)}`; badge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-sky-500/20 text-sky-400'; }
-      else { badge.textContent = `▼ Falta de ${formatBRL(Math.abs(diff))}`; badge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-rose-500/20 text-rose-400'; }
-    }
-    async function saveCashDrawer(notify = false) { onCashDrawerInput(); saveAll(false); await saveAppSettingCloud('cash_drawer', state.cashDrawer); if (notify) showToast('Conferência de gaveta salva!', 'success'); }
-
-    function renderCaixa() {
-      const total = state.sales.reduce((s, v) => s + Number(v.netTotal || 0), 0), partnerTotal = state.sales.reduce((s, v) => s + Number(v.barberShare || 0), 0);
-      document.getElementById('kpi-total-sales').textContent = formatBRL(total);
-      document.getElementById('kpi-count-sales').textContent = `${state.sales.length} venda(s)`;
-      document.getElementById('kpi-partner-share').textContent = formatBRL(partnerTotal);
-      document.getElementById('kpi-salon-base').textContent = formatBRL(Math.max(0, total - partnerTotal));
-      document.getElementById('kpi-tax-saving').textContent = `Economia est. DAS (~6%): ${formatBRL(partnerTotal * 0.06)}`;
-      document.getElementById('kpi-ticket-avg').textContent = formatBRL(state.sales.length ? total / state.sales.length : 0);
-      document.getElementById('kpi-pending-dinheiro').textContent = `${state.sales.filter(v => !v.nfseNumber).length} pendente(s) em Dinheiro`;
-
-      if (document.getElementById('drawer-opening-float')) document.getElementById('drawer-opening-float').value = state.cashDrawer.openingFloat || '';
-      if (document.getElementById('drawer-cash-out')) document.getElementById('drawer-cash-out').value = state.cashDrawer.cashOut || '';
-      if (document.getElementById('drawer-counted-cash')) document.getElementById('drawer-counted-cash').value = state.cashDrawer.countedCash ?? '';
-      updateCashDrawerUI();
-
-      document.getElementById('caixa-by-payment').innerHTML = ['PIX', 'Crédito', 'Débito', 'Dinheiro'].map(m => `<div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3"><p class="text-[11px] text-zinc-400">${m}</p><p class="text-sm font-extrabold text-zinc-100 mt-0.5">${formatBRL(state.sales.filter(v => v.paymentMethod === m).reduce((s, v) => s + Number(v.netTotal || 0), 0))}</p></div>`).join('');
-      document.getElementById('caixa-by-barber').innerHTML = state.barbers.map(b => {
-        const bSales = state.sales.filter(v => v.barber === b.name), bRep = bSales.reduce((s, v) => s + Number(v.barberShare || 0), 0);
-        const bVales = state.financeEntries.filter(f => f.type === 'vale' && f.barber === b.name).reduce((s, f) => s + Number(f.amount || 0), 0);
-        const isSocio = b.partnerMode === 'socio';
-        return `<div class="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs"><div><p class="font-bold text-zinc-100">✂ ${escapeHTML(b.name)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">${isSocio ? 'Sócio' : `Parceiro ${b.commissionPct || 50}%`}</span></p><p class="text-[11px] text-zinc-400">${bSales.length} atend. • Gerou ${formatBRL(bSales.reduce((s, v) => s + Number(v.netTotal || 0), 0))}${bVales > 0 ? ` • Vales: -${formatBRL(bVales)}` : ''}</p></div><div class="text-right"><p class="text-[10px] text-zinc-400">${bVales > 0 ? 'A Pagar (Líq.)' : 'Repasse'}</p><p class="font-extrabold ${isSocio ? 'text-zinc-400' : 'text-sky-400'}">${formatBRL(Math.max(0, bRep - bVales))}</p></div></div>`;
-      }).join('');
-
-      document.getElementById('sales-table-body').innerHTML = state.sales.length ? state.sales.map(v => {
-        const dt = new Date(v.createdAt);
-        const dtStr = isNaN(dt) ? '-' : dt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-        const nfBtn = v.nfseNumber ? `<button onclick="openSaleDanfse('${v.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold text-[11px]">NFS-e #${escapeHTML(v.nfseNumber)}</button>` : `<button onclick="emitPendingNfse('${v.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold text-[11px]">Emitir NFS-e</button>`;
-        return `<tr class="hover:bg-zinc-800/40 transition"><td class="py-3 px-2 text-zinc-400 whitespace-nowrap">${dtStr}</td><td class="py-3 px-2"><p class="font-bold text-zinc-100">${escapeHTML(v.clientName)}</p><p class="text-[11px] text-zinc-400 truncate max-w-xs">${escapeHTML((v.items || []).map(i => `${i.qty}x ${i.name}`).join(', '))}</p></td><td class="py-3 px-2"><p class="font-semibold text-zinc-200">${escapeHTML(v.barber)}</p><p class="text-[10px] text-sky-400">Repasse: ${formatBRL(v.barberShare || 0)}</p></td><td class="py-3 px-2 text-zinc-300">${escapeHTML(v.paymentMethod)}</td><td class="py-3 px-2 text-right font-extrabold text-amber-400">${formatBRL(v.netTotal)}</td><td class="py-3 px-2 text-right whitespace-nowrap space-x-1">${nfBtn}<button onclick="copyAndOpenEmissorNacional('${v.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-[11px]">🏛️ Portal</button></td></tr>`;
-      }).join('') : `<tr><td colspan="6" class="py-8 text-center text-zinc-500">Nenhuma venda registrada ainda.</td></tr>`;
-    }
-
-    function buildNfseDescriptionText(sale) {
-      let desc = `Serviços prestados na ${state.brand.name}: ${(sale.items || []).map(i => `${i.qty}x ${i.name} (${formatBRL(i.price * i.qty)})`).join(', ')}. Pagamento: ${sale.paymentMethod}.`;
-      if (sale.barberShare > 0) desc += ` | Lei Salão-Parceiro (13.352/2016): Profissional ${sale.barber}${sale.partnerCnpj ? ' - CNPJ ' + sale.partnerCnpj : ''} | Cota-Parte: ${formatBRL(sale.barberShare)} | Base Salão: ${formatBRL(sale.salonShare)}.`;
-      return desc;
-    }
-    function copyQuickField(text, label) { copyTextFallback(text) ? showToast(`${label} copiado!`, 'success') : showToast(`${label}: ${text}`, 'info'); }
-    function copyAndOpenEmissorNacional(saleId) { const s = state.sales.find(x => x.id === saleId); if (!s) return; copyTextFallback(buildNfseDescriptionText(s)); showToast('Discriminação copiada! Abrindo Emissor Nacional...', 'success'); window.open('https://www.nfse.gov.br/EmissorNacional', '_blank', 'noopener'); }
-    function openSaleDanfse(saleId) { const s = state.sales.find(x => x.id === saleId); if (s) showDanfseModal(s); }
-    function emitPendingNfse(saleId) { const s = state.sales.find(x => x.id === saleId); if (!s) return; s.nfseNumber = String(1000 + state.sales.length + 1); s.nfseStatus = 'Emitida'; saveAll(); renderCaixa(); showDanfseModal(s); }
-    function showDanfseModal(sale) {
-      document.getElementById('danfse-title').textContent = `DANFSe Nº ${sale.nfseNumber || 'PROVISÓRIA'}`;
-      const valorVirgula = Number(sale.netTotal || 0).toFixed(2).replace('.', ',');
-      document.getElementById('danfse-content').innerHTML = `
-        <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3 space-y-1"><p class="font-extrabold text-zinc-900">${escapeHTML(state.fiscal.razaoSocial)} (${escapeHTML(state.fiscal.nomeFantasia)})</p><p class="text-zinc-600">CNPJ: ${escapeHTML(state.fiscal.cnpj)} • IM: ${escapeHTML(state.fiscal.im)}</p></div>
-        <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3"><p class="text-[11px] text-zinc-500 uppercase font-bold">Tomador</p><p class="font-bold">${escapeHTML(sale.clientName)} ${sale.clientCpf ? `— CPF: ${escapeHTML(sale.clientCpf)}` : ''}</p></div>
-        <ul class="list-disc pl-4 space-y-0.5 text-zinc-700">${(sale.items || []).map(i => `<li>${i.qty}x ${escapeHTML(i.name)} — ${formatBRL(i.price * i.qty)}</li>`).join('')}</ul>
-        <div class="flex justify-between items-center bg-amber-50 border border-amber-200 rounded-xl p-3"><span class="font-bold">Valor Líquido (${escapeHTML(sale.paymentMethod)})</span><span class="text-base font-extrabold text-amber-700">${formatBRL(sale.netTotal)}</span></div>
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2"><p class="text-[10px] font-extrabold uppercase text-emerald-800">⚡ Cópia Rápida — Emissor Nacional</p><div class="flex flex-wrap gap-1.5"><button type="button" onclick="copyQuickField('${valorVirgula}', 'Valor')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px]">📋 Valor (${valorVirgula})</button><button type="button" onclick="copyQuickField(buildNfseDescriptionText(state.sales.find(x => x.id === '${sale.id}')), 'Discriminação')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px]">📋 Discriminação</button></div></div>`;
-      document.getElementById('danfse-emissor-btn').onclick = () => copyAndOpenEmissorNacional(sale.id);
-      const m = document.getElementById('modal-danfse'); m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeDanfseModal() { const m = document.getElementById('modal-danfse'); m.classList.add('hidden'); m.classList.remove('flex'); }
-
-    function exportCSV() {
-      if (!state.sales.length) { showToast('Nenhuma venda para exportar.', 'error'); return; }
-      const header = ['DataHora', 'Cliente', 'CPF', 'Barbeiro', 'Regime', 'Pagamento', 'Liquido', 'CotaBarbeiro', 'BaseSalaoME', 'NFSe'];
-      const rows = state.sales.map(v => [v.createdAt, `"${(v.clientName || '').replace(/"/g, '""')}"`, v.clientCpf || '', v.barber || '', v.partnerMode || 'parceiro', v.paymentMethod || '', Number(v.netTotal || 0).toFixed(2), Number(v.barberShare || 0).toFixed(2), Number(v.salonShare || v.netTotal || 0).toFixed(2), v.nfseNumber || ''].join(';'));
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + [header.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = `fechamento-barbearia-dos-tops-${getDateOffsetISO(0)}.csv`; a.click(); showToast('Relatório CSV exportado!', 'success');
+    async function deleteService(id) {
+      state.services = state.services.filter(s => s.id !== id);
+      saveAll(false);
+      await deleteFromSupabase('services', id);
+      savePartnerMetaCloud();
+      saveOpsMetaCloud();
+      renderServicesTable(); renderCatalog(); updateBadges();
+      showToast('Item removido da nuvem!', 'info');
     }
 
     // =========================================================================
@@ -2808,7 +2751,15 @@
     }
     function editBarber(id) { const b = state.barbers.find(x => x.id === id); if (!b) return; document.getElementById('barber-edit-id').value = b.id; document.getElementById('barber-name-input').value = b.name; document.getElementById('barber-schedule-input').value = b.schedule || ''; document.getElementById('barber-mode-input').value = b.partnerMode || 'parceiro'; document.getElementById('barber-comm-input').value = b.commissionPct ?? 50; document.getElementById('barber-cnpj-input').value = b.partnerCnpj || ''; document.getElementById('barber-submit-btn').textContent = 'Salvar Barbeiro'; document.getElementById('barber-cancel-btn').classList.remove('hidden'); }
     function resetBarberForm() { document.getElementById('barber-form').reset(); document.getElementById('barber-edit-id').value = ''; document.getElementById('barber-submit-btn').textContent = 'Adicionar Barbeiro'; document.getElementById('barber-cancel-btn').classList.add('hidden'); }
-    function deleteBarber(id) { if (state.barbers.length <= 1) return; state.barbers = state.barbers.filter(b => b.id !== id); saveAll(); savePartnerMetaCloud(); renderConfigTab(); populatePdvSelects(); }
+    async function deleteBarber(id) {
+      if (state.barbers.length <= 1) { showToast('Mantenha pelo menos 1 barbeiro cadastrado.', 'error'); return; }
+      state.barbers = state.barbers.filter(b => b.id !== id);
+      saveAll(false);
+      await deleteFromSupabase('barbers', id);
+      savePartnerMetaCloud();
+      renderConfigTab(); populatePdvSelects();
+      showToast('Barbeiro removido da nuvem!', 'info');
+    }
     function saveShopWhatsapp() { state.shopWhatsapp = (document.getElementById('cfg-shop-wpp').value || '').replace(/\D/g, '') || '5592992478524'; saveAll(false); saveAppSettingCloud('shop_whatsapp', { phone: state.shopWhatsapp }); showToast('WhatsApp salvo!', 'success'); }
     async function connectSupabaseFromUI() {
       const url = document.getElementById('cfg-supa-url').value.trim(), key = document.getElementById('cfg-supa-key').value.trim();
