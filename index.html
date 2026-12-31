@@ -1674,6 +1674,15 @@
       return true;
     }
 
+    function isSlotPast(dateISO, timeStr) {
+      const todayISO = getDateOffsetISO(0);
+      if (!dateISO || dateISO < todayISO) return true;
+      if (dateISO > todayISO) return false;
+      const now = new Date();
+      const [h, m] = String(timeStr || '00:00').split(':').map(Number);
+      return (h * 60 + m) <= (now.getHours() * 60 + now.getMinutes());
+    }
+
     // =========================================================================
     // 4. ANIVERSARIANTES, SUMIDOS & LEI DO SALÃO-PARCEIRO
     // =========================================================================
@@ -2229,7 +2238,7 @@
       document.getElementById('pdv-net-val').textContent = formatBRL(net);
     }
 
-    function finalizeSale() {
+    async function finalizeSale() {
       if (!state.cart.length) { showToast('Adicione pelo menos um serviço ou produto à comanda.', 'error'); return; }
       const { gross, disc, net } = calculateCartTotals();
       const barber = document.getElementById('pdv-barber').value || state.barbers[0].name;
@@ -2252,7 +2261,34 @@
       if (stockChanged) { saveOpsMetaCloud(); renderCatalog(); }
       if (state.linkedAppointmentId) { const apt = state.appointments.find(a => a.id === state.linkedAppointmentId); if (apt) apt.status = 'Concluído'; }
 
-      saveAll(); clearCart(); updateBadges();
+      saveAll(false);
+      if (supaClient) {
+        try {
+          const { error: saleErr } = await supaClient.from('sales').upsert({
+            id: sale.id,
+            created_at: sale.createdAt,
+            client_name: sale.clientName,
+            client_cpf: sale.clientCpf || '',
+            barber: sale.barber,
+            payment_method: sale.paymentMethod,
+            gross_total: Number(sale.grossTotal || 0),
+            discount_total: Number(sale.discountTotal || 0),
+            net_total: Number(sale.netTotal || 0),
+            nfse_number: sale.nfseNumber || '',
+            items: sale.items || []
+          }, { onConflict: 'id' });
+          if (saleErr) {
+            console.error('Erro ao salvar venda no Supabase:', saleErr);
+            showToast('Atenção: venda salva localmente, mas falhou ao subir para o Supabase: ' + saleErr.message, 'error');
+          }
+          await pushCoreToSupabase();
+        } catch (err) {
+          console.error('Exceção ao salvar venda no Supabase:', err);
+          showToast('Sem conexão para subir a venda agora. Ela ficou salva neste aparelho.', 'error');
+        }
+      }
+
+      clearCart(); updateBadges();
       if (emitNfseNow) { showDanfseModal(sale); showToast(`Venda concluída! NFS-e Nº ${sale.nfseNumber} emitida.`, 'success'); }
       else showToast('Venda em dinheiro registrada (NFS-e pendente para consolidação).', 'success');
       if (lowStockAlerts.length) setTimeout(() => showToast(`⚠️ Estoque baixo: ${lowStockAlerts.join(', ')}`, 'error'), 900);
@@ -2281,7 +2317,13 @@
       }).join('');
 
       const renderSlotCard = (t, barberName, info, compact = false) => {
-        if (!info) return `<button onclick="openQuickBookModal('${state.agendaDate}', '${t}', '${escapeHTML(barberName)}')" class="w-full text-left ${compact ? 'p-2.5' : 'p-3'} rounded-xl border bg-emerald-950/30 border-emerald-500/30 hover:bg-emerald-900/40 transition group"><div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-emerald-300">${t}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">Livre</span></div><p class="text-[11px] text-zinc-400 group-hover:text-emerald-300 ${compact ? 'mt-0.5' : 'mt-1.5'}">+ Agendar</p></button>`;
+        if (!info) {
+          const past = isSlotPast(state.agendaDate, t);
+          if (past) {
+            return `<div class="w-full text-left ${compact ? 'p-2.5' : 'p-3'} rounded-xl border border-zinc-800 bg-zinc-950/60 opacity-50 cursor-not-allowed"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-zinc-500 line-through">${t}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-500">Passado</span></div><p class="text-[11px] text-zinc-600 ${compact ? 'mt-0.5' : 'mt-1.5'}">Encerrado</p></div>`;
+          }
+          return `<button onclick="openQuickBookModal('${state.agendaDate}', '${t}', '${escapeHTML(barberName)}')" class="w-full text-left ${compact ? 'p-2.5' : 'p-3'} rounded-xl border bg-emerald-950/30 border-emerald-500/30 hover:bg-emerald-900/40 transition group"><div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-emerald-300">${t}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">Livre</span></div><p class="text-[11px] text-zinc-400 group-hover:text-emerald-300 ${compact ? 'mt-0.5' : 'mt-1.5'}">+ Agendar</p></button>`;
+        }
         if (isBlockAppointment(info.apt)) {
           const meta = parseBlockMeta(info.apt);
           return info.isStart
@@ -2402,7 +2444,7 @@
       const date = document.getElementById('qb-date').value, barber = document.getElementById('qb-barber').value;
       const checked = Array.from(document.querySelectorAll('input[name="qb-srv"]:checked')).map(i => i.value);
       const blocks = getBlocksNeeded(getAppointmentDurationMinutes(checked));
-      const freeSlots = getTimeSlotsForBarber(barber).filter(t => canFitAtSlot(date, barber, t, blocks));
+      const freeSlots = getTimeSlotsForBarber(barber).filter(t => !isSlotPast(date, t) && canFitAtSlot(date, barber, t, blocks));
       const selTime = document.getElementById('qb-time');
       selTime.innerHTML = freeSlots.length ? freeSlots.map(t => `<option value="${t}">${t} até ${calcEndTime(t, blocks)}</option>`).join('') : `<option value="">Sem horários livres neste dia</option>`;
       if (preTime && freeSlots.includes(preTime)) selTime.value = preTime;
@@ -3058,9 +3100,10 @@
       const barberObj = state.barbers.find(b => b.name === state.cpBarber) || {};
       document.getElementById('cp-schedule-hint').textContent = `Expediente: ${barberObj.schedule || '09h às 20h'}`;
       const slots = getTimeSlotsForBarber(state.cpBarber), occMap = buildOccupiedMap(state.cpDate, state.cpBarber);
-      if (state.cpTime && !canFitAtSlot(state.cpDate, state.cpBarber, state.cpTime, blocksNeeded)) state.cpTime = '';
+      if (state.cpTime && (isSlotPast(state.cpDate, state.cpTime) || !canFitAtSlot(state.cpDate, state.cpBarber, state.cpTime, blocksNeeded))) state.cpTime = '';
       document.getElementById('cp-slots-grid').innerHTML = slots.map(t => {
         if (occMap[t]) return `<button type="button" disabled class="py-2.5 px-2 rounded-xl border bg-rose-950/30 border-rose-500/30 text-center cursor-not-allowed opacity-85"><span class="block text-xs font-extrabold text-rose-300 line-through">${t}</span><span class="block text-[9px] font-bold uppercase text-rose-400 mt-0.5">Ocupado</span></button>`;
+        if (isSlotPast(state.cpDate, t)) return `<button type="button" disabled class="py-2.5 px-2 rounded-xl border bg-zinc-950 border-zinc-800 text-center cursor-not-allowed opacity-45"><span class="block text-xs font-bold text-zinc-500 line-through">${t}</span><span class="block text-[9px] font-bold uppercase text-zinc-500 mt-0.5">Passado</span></button>`;
         if (!canFitAtSlot(state.cpDate, state.cpBarber, t, blocksNeeded)) return `<button type="button" disabled class="py-2.5 px-2 rounded-xl border bg-zinc-950 border-zinc-800 text-center cursor-not-allowed opacity-50"><span class="block text-xs font-bold text-zinc-500">${t}</span><span class="block text-[9px] font-bold uppercase text-zinc-500 mt-0.5">Indisponível</span></button>`;
         const sel = state.cpTime === t;
         return `<button type="button" onclick="setCpTime('${t}')" class="py-2.5 px-2 rounded-xl border text-center transition ${sel ? 'bg-amber-500 text-zinc-950 border-amber-400 shadow-lg' : 'bg-emerald-950/30 border-emerald-500/30 hover:bg-emerald-900/40'}"><span class="block text-xs font-extrabold ${sel ? 'text-zinc-950' : 'text-emerald-300'}">${t}</span><span class="block text-[9px] font-bold uppercase mt-0.5 ${sel ? 'text-zinc-950' : 'text-emerald-400'}">${sel ? 'Selecionado' : 'Livre'}</span></button>`;
