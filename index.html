@@ -460,7 +460,12 @@
         </div>
 
         <div class="space-y-3">
-          <h3 id="agenda-list-title" class="text-sm font-bold text-zinc-100">Agendamentos do Dia Selecionado</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="agenda-list-title" class="text-sm font-bold text-zinc-100">Agendamentos do Dia Selecionado</h3>
+            <button id="btn-recover-day-sales" onclick="recoverCompletedAppointmentsToSales()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 text-xs font-bold transition">
+              ↺ Recuperar Concluídos p/ Caixa
+            </button>
+          </div>
           <div id="agenda-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
       </section>
@@ -2358,6 +2363,16 @@
 
       const dayApts = state.appointments.filter(a => a.date === state.agendaDate && a.status !== 'Cancelado' && !isBlockAppointment(a)).sort((a, b) => a.time.localeCompare(b.time));
       document.getElementById('agenda-list-title').textContent = `Todos os Agendamentos em ${formatDateBR(state.agendaDate)} (${dayApts.length})`;
+      const doneCount = dayApts.filter(a => a.status === 'Concluído').length;
+      const recoverBtn = document.getElementById('btn-recover-day-sales');
+      if (recoverBtn) {
+        if (doneCount > 0) {
+          recoverBtn.classList.remove('hidden');
+          recoverBtn.textContent = `↺ Recuperar Concluídos p/ Caixa (${doneCount})`;
+        } else {
+          recoverBtn.classList.add('hidden');
+        }
+      }
       document.getElementById('agenda-list').innerHTML = dayApts.length ? dayApts.map(a => {
         const cli = state.clients.find(c => c.id === a.clientId);
         const mins = getAppointmentDurationMinutes(a.serviceIds), blocks = getBlocksNeeded(mins), endT = calcEndTime(a.time, blocks);
@@ -2378,12 +2393,93 @@
             ${cli?.notes ? `<div class="bg-sky-500/10 border border-sky-500/25 rounded-xl px-3 py-1.5 text-[11px] text-sky-300"><strong>✂ Como ele gosta:</strong> ${escapeHTML(cli.notes)}</div>` : ''}
             <div class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-300">${escapeHTML(srvLabels || 'Serviço padrão')}</div>
             <div class="flex items-center gap-2">
-              ${!isDone ? `<button onclick="sendAppointmentToPDV('${a.id}')" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs">Enviar para o Caixa →</button>` : `<span class="flex-1 text-center py-2 text-xs font-semibold text-emerald-400">✓ Já faturado</span>`}
+              ${!isDone
+                ? `<button onclick="sendAppointmentToPDV('${a.id}')" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs">Enviar para o Caixa →</button>`
+                : `<button onclick="sendAppointmentToPDV('${a.id}')" class="flex-1 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-emerald-400 border border-emerald-500/30 font-bold text-xs transition">↺ Reenviar p/ Caixa</button>`}
               <button onclick="openAptRemindersModal()" class="py-2 px-2.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold text-xs">🔔 Lembrar</button>
               <button onclick="cancelAppointment('${a.id}')" class="py-2 px-3 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 font-semibold text-xs">Cancelar</button>
             </div>
           </div>`;
       }).join('') : `<div class="col-span-full text-center py-8 text-xs text-zinc-500 bg-zinc-900/60 border border-dashed border-zinc-800 rounded-2xl">Nenhum agendamento para ${formatDateBR(state.agendaDate)}.</div>`;
+    }
+
+    async function recoverCompletedAppointmentsToSales() {
+      const doneApts = state.appointments.filter(a => a.date === state.agendaDate && a.status === 'Concluído' && !isBlockAppointment(a));
+      if (!doneApts.length) { showToast('Nenhum agendamento concluído neste dia.', 'info'); return; }
+
+      const newSales = [];
+      doneApts.forEach(a => {
+        const cli = state.clients.find(c => c.id === a.clientId);
+        const clientName = cli?.name || 'Cliente';
+        const items = (a.serviceIds || []).map(sid => {
+          const s = state.services.find(x => x.id === sid);
+          return s ? { id: s.id, name: s.name, price: Number(s.price || 0), category: s.category || 'Serviço', qty: 1 } : null;
+        }).filter(Boolean);
+        if (!items.length) return;
+
+        // Evita duplicar se já existir venda com mesmo cliente, barbeiro e data
+        const alreadyExists = state.sales.some(v =>
+          getSaleDateISO(v) === a.date &&
+          (v.clientName || '').trim().toLowerCase() === clientName.trim().toLowerCase() &&
+          v.barber === a.barber
+        );
+        if (alreadyExists) return;
+
+        const gross = items.reduce((s, it) => s + (it.price * it.qty), 0);
+        const net = gross;
+        const sale = {
+          id: 'sale-rec-' + a.id,
+          createdAt: `${a.date}T${a.time || '12:00'}:00.000-04:00`,
+          clientName,
+          clientCpf: cli?.cpf || '',
+          barber: a.barber,
+          paymentMethod: 'PIX',
+          grossTotal: gross,
+          discountTotal: 0,
+          netTotal: net,
+          nfseNumber: '',
+          nfseStatus: 'Pendente (Recuperada)',
+          items,
+          ...calcPartnerSplitForSale(items, a.barber, net)
+        };
+        newSales.push(sale);
+      });
+
+      if (!newSales.length) {
+        showToast('Todos os atendimentos concluídos deste dia já constam no caixa!', 'info');
+        return;
+      }
+
+      newSales.forEach(s => state.sales.unshift(s));
+      saveAll(false);
+
+      if (supaClient) {
+        try {
+          const payload = newSales.map(s => ({
+            id: s.id,
+            created_at: s.createdAt,
+            client_name: s.clientName,
+            client_cpf: s.clientCpf || '',
+            barber: s.barber,
+            payment_method: s.paymentMethod,
+            gross_total: Number(s.grossTotal || 0),
+            discount_total: Number(s.discountTotal || 0),
+            net_total: Number(s.netTotal || 0),
+            nfse_number: s.nfseNumber || '',
+            items: s.items || []
+          }));
+          const { error } = await supaClient.from('sales').upsert(payload, { onConflict: 'id' });
+          if (error) {
+            showToast('Salvo localmente, mas erro ao subir p/ Supabase: ' + error.message, 'error');
+          }
+        } catch (err) {
+          showToast('Salvo localmente. Sem conexão para subir agora.', 'error');
+        }
+      }
+
+      updateBadges();
+      renderAgenda();
+      showToast(`✅ ${newSales.length} venda(s) recuperada(s) e enviada(s) para o Fechamento de Caixa e Financeiro!`, 'success');
     }
 
     function sendAppointmentToPDV(aptId) {
