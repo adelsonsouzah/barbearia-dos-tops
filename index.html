@@ -1870,7 +1870,7 @@
         if (state.services.length) await supaClient.from('services').upsert(state.services.map(s => ({ id: s.id, name: s.name, price: Number(s.price), duration: Number(s.duration || 0), category: s.category || 'Serviço' })), { onConflict: 'id' });
         if (state.clients.length) await supaClient.from('clients').upsert(state.clients.map(c => ({ id: c.id, name: c.name, phone: c.phone || '', birth_date: c.birthDate || null, cpf: c.cpf || '' })), { onConflict: 'id' });
         if (state.appointments.length) await supaClient.from('appointments').upsert(state.appointments.map(a => ({ id: a.id, date: a.date, time: a.time, barber: a.barber, client_id: a.clientId, service_ids: a.serviceIds || [], origin: a.origin || 'Manual', status: a.status || 'Confirmado' })), { onConflict: 'id' });
-        if (state.sales.length) await supaClient.from('sales').upsert(state.sales.map(s => ({ id: s.id, created_at: s.createdAt, client_name: s.clientName, client_cpf: s.clientCpf || '', barber: s.barber, payment_method: s.paymentMethod, gross_total: Number(s.grossTotal || 0), discount_total: Number(s.discountTotal || 0), net_total: Number(s.netTotal || 0), nfse_number: s.nfseNumber || '', items: s.items || [] })), { onConflict: 'id' });
+        if (state.sales.length) await supaClient.from('sales').upsert(state.sales.map(s => ({ id: s.id, created_at: s.createdAt, client_name: s.clientName, barber: s.barber, payment_method: s.paymentMethod, gross_total: Number(s.grossTotal || 0), discount_total: Number(s.discountTotal || 0), net_total: Number(s.netTotal || 0), nfse_number: s.nfseNumber || '', items: s.items || [] })), { onConflict: 'id' });
       } catch (e) {}
     }
 
@@ -2273,7 +2273,6 @@
             id: sale.id,
             created_at: sale.createdAt,
             client_name: sale.clientName,
-            client_cpf: sale.clientCpf || '',
             barber: sale.barber,
             payment_method: sale.paymentMethod,
             gross_total: Number(sale.grossTotal || 0),
@@ -2459,7 +2458,6 @@
             id: s.id,
             created_at: s.createdAt,
             client_name: s.clientName,
-            client_cpf: s.clientCpf || '',
             barber: s.barber,
             payment_method: s.paymentMethod,
             gross_total: Number(s.grossTotal || 0),
